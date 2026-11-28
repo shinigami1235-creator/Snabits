@@ -55,4 +55,11 @@ Hi! I'm making a phone game called Snabits, where your camera finds little monst
 
 ## Results
 
-Nothing yet.
+### Early reactions, reported by Gid on 29 Nov 2026 (before this plan)
+
+| Finding | Saw / said | How many | Severity | Change | Retest |
+|---|---|---|---|---|---|
+| Testers aged 30 to 35 found the Snabit designs quite cute | said | some | good news | keep the art direction | question 1 sessions |
+| Testers aged 25 to 30 found the picture concept unique and interesting | said | some | good news | keep the scan as the hook | question 2 sessions |
+
+These are what people said about the look and the idea. Nobody has been watched playing yet, so the five questions above are still open.
