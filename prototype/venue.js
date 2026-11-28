@@ -124,7 +124,7 @@ function venueMatch(){
     </div></div>
     <div class="v-acts"><button class="big" id="t-fight">Fight</button><button class="btn2" id="t-auto">Auto</button><button class="btn2" id="t-moves">Moves</button><button class="btn2" id="t-info">Info</button></div>
     <div class="v-card" id="v-info" style="display:none"><h3>${e.name}</h3><div class="statgrid">${STATS.map((n,i)=>`<div class="sg"><span>${n}</span><b>${st[i]}</b><i><u style="width:${Math.min(100,st[i]/2)}%;background:${ELC(o.m.el1)}"></u></i><em></em></div>`).join("")}</div>
-      <p style="margin-top:8px;font-size:13px;color:var(--mute)">${o.m.ability[0]}: ${o.m.ability[1]}. Skills: ${o.skills.join(", ")}.</p></div>
+      <p style="margin-top:8px;font-size:13px;color:var(--mute)">${o.m.ability[0]}: ${abilityText(o.m.ability)}. Skills: ${o.skills.join(", ")}.</p></div>
     ${c.format==="single"?"":`<div class="v-card"><h3>${c.format==="robin"?"Standings":c.format==="team5"?"Bouts":"Bracket"}</h3>${boardHtml()}</div>`}
     <div class="v-quit"><button class="btn2" id="t-forfeit">Forfeit match</button><button class="btn2" id="t-drop">Leave cup</button></div>`);
   venueSay(CUP.ann||`${roundName()}: ${displayName(s)} against ${e.name}, raised by ${e.breeder}.`); CUP.ann=null;

@@ -838,7 +838,7 @@ class Arena{
   predict(p,m,roll){ const o=this.p[1-p.i];
     if(m.buff||m.step&&!m.dmg) return "self";
     if(m.support) return m.inflict||m.lower||m.taunt||m.erase?(o.buff.protect?"block":roll>(m.acc||100)/100*(m.inflict?this.statusOdds(p,o):1)?"resist":"hit"):"self";
-    if(!m.dash&&!this.inRange(m)) return "out";
+    if(!(m.dash&&!this.duel)&&!this.inRange(m)) return "out";
     if(o.buff.bubble&&(m.range==="Mid"||m.range==="Far")) return "block";
     if(o.buff.protect&&(m.dmg||m.status)) return "block";
     if(o.buff.riposte&&m.dmg&&!m.cast) return "parry";   // Riposte (Gid, 17 Nov 2026): a ready stance that dodges the next strike and counters
@@ -907,20 +907,20 @@ class Arena{
       for(const k of ["cool","hold","slow","stun","sleep","thawT","shoveCool","dodgeCool","think"]) p[k]=Math.max(0,p[k]-AR.DT);
       for(const k in p.buff){ p.buff[k]-=AR.DT; if(p.buff[k]<=0){ delete p.buff[k]; this.ev.push({t:"unbuff",i:p.i,k}); } }
       for(const k in p.stgT){ p.stgT[k]-=AR.DT; if(p.stgT[k]<=0){ delete p.stgT[k]; p.stg[k]=0; this.ev.push({t:"stage",i:p.i,k,n:0,end:1}); } }
-      if(p.f.ability==="Nap"&&p.hp>0){ if(p.walkT!=null&&this.t-p.walkT<0.3) p.napT=0; else { p.napT=(p.napT||0)+AR.DT; if(p.napT>=2){ p.napT-=2; if(p.hp<p.maxhp){ this.ab(p,"Nap",true); this.heal(p,p.maxhp*0.03,"heal"); } } } }   // Snooze
-      if(p.f.ability==="Wind-Up Key"&&p.hp>0){ p.keyT=(p.keyT||0)+AR.DT; if(p.keyT>=10){ p.keyT-=10; this.ab(p,"Wind-Up Key"); this.stage(p,{spd:1},1,p); } }   // Clank
-      if(p.f.ability==="Study"&&p.hp>0){ p.studyT=(p.studyT||0)+AR.DT; if(p.studyT>=12){ p.studyT-=12; this.ab(p,"Study"); this.stage(p,{mnd:1},1,p); } }   // Tome
-      if(p.f.ability==="Clean Sweep"&&p.hp>0){ p.sweepCD=Math.max(0,(p.sweepCD||0)-AR.DT); p.sweepHeld=p.st&&!p.sweepCD?(p.sweepHeld||0)+AR.DT:0;
+      if(p.f.ability==="Nap"&&p.hp>0&&!this.duel){ if(p.walkT!=null&&this.t-p.walkT<0.3) p.napT=0; else { p.napT=(p.napT||0)+AR.DT; if(p.napT>=2){ p.napT-=2; if(p.hp<p.maxhp){ this.ab(p,"Nap",true); this.heal(p,p.maxhp*0.03,"heal"); } } } }   // Snooze
+      if(p.f.ability==="Wind-Up Key"&&p.hp>0&&!this.duel){ p.keyT=(p.keyT||0)+AR.DT; if(p.keyT>=10){ p.keyT-=10; this.ab(p,"Wind-Up Key"); this.stage(p,{spd:1},1,p); } }   // Clank
+      if(p.f.ability==="Study"&&p.hp>0&&!this.duel){ p.studyT=(p.studyT||0)+AR.DT; if(p.studyT>=12){ p.studyT-=12; this.ab(p,"Study"); this.stage(p,{mnd:1},1,p); } }   // Tome
+      if(p.f.ability==="Clean Sweep"&&p.hp>0&&!this.duel){ p.sweepCD=Math.max(0,(p.sweepCD||0)-AR.DT); p.sweepHeld=p.st&&!p.sweepCD?(p.sweepHeld||0)+AR.DT:0;
         if(p.sweepHeld>=1.5){ this.ev.push({t:"cure",i:p.i,name:p.st.name}); p.st=null; p.sweepHeld=0; p.sweepCD=10; this.ab(p,"Clean Sweep"); } }   // Vroom
-      if(p.f.ability==="Regrow"&&p.hp>0){ p.regT=(p.regT||0)+AR.DT; if(p.regT>=3){ p.regT-=3; if(p.hp<p.maxhp){ this.ab(p,"Regrow",true); this.heal(p,p.maxhp*0.02,"heal"); } } }   // Glop's Regrow
-      if(p.f.ability==="Blessing"&&p.hp>0){ p.blessT=(p.blessT||0)+AR.DT; if(p.blessT>=2){ p.blessT-=2; if(p.hp<p.maxhp){ this.ab(p,"Blessing",true); this.heal(p,p.maxhp*0.01,"heal"); } } }   // Diwata
-      if(p.f.ability==="Sunbather"&&p.hp>0){ p.sunT+=AR.DT; if(p.sunT>=4){ p.sunT-=4; if(p.hp<p.maxhp){ this.ab(p,"Sunbather",true); this.heal(p,p.maxhp*0.01,"sun"); } } }   // Wild's Sunbather: 1% every 4 seconds
+      if(p.f.ability==="Regrow"&&p.hp>0&&!this.duel){ p.regT=(p.regT||0)+AR.DT; if(p.regT>=3){ p.regT-=3; if(p.hp<p.maxhp){ this.ab(p,"Regrow",true); this.heal(p,p.maxhp*0.02,"heal"); } } }   // Glop's Regrow
+      if(p.f.ability==="Blessing"&&p.hp>0&&!this.duel){ p.blessT=(p.blessT||0)+AR.DT; if(p.blessT>=2){ p.blessT-=2; if(p.hp<p.maxhp){ this.ab(p,"Blessing",true); this.heal(p,p.maxhp*0.01,"heal"); } } }   // Diwata
+      if(p.f.ability==="Sunbather"&&p.hp>0&&!this.duel){ p.sunT+=AR.DT; if(p.sunT>=4){ p.sunT-=4; if(p.hp<p.maxhp){ this.ab(p,"Sunbather",true); this.heal(p,p.maxhp*0.01,"sun"); } } }   // Wild's Sunbather: 1% every 4 seconds
       if(p.buff.regen){ p.regenT+=AR.DT; if(p.regenT>=1){ p.regenT-=1; this.heal(p,p.maxhp*0.025,"regen"); } } else p.regenT=0;
       // a status ticks once a second: damage over time, Root's drain back to the rooter, Shock's jolts
       const st=p.st; if(st){ const S=AR_STATUS[st.name]; st.t-=AR.DT; st.tick+=AR.DT;
         if(st.tick>=1){ st.tick-=1; const src=st.from!=null?this.p[st.from]:null;
           if(S.dot){ const d=Math.max(1,Math.round(p.maxhp*S.dot*(st.wild?2:1))); p.hp=Math.max(0,p.hp-d); if(src) src.dealt+=d; this.ev.push({t:"tick",i:p.i,name:st.name,dmg:d}); if(S.leech&&src) this.heal(src,d,"leech",p.i); }   // a Wildfire burn (st.wild) hurts twice as much
-          if(S.jolt&&this.rand()<S.jolt){ p.stun=Math.max(p.stun,0.7); this.ev.push({t:"jolt",i:p.i}); } }
+          if(S.jolt&&!this.duel&&this.rand()<S.jolt){ p.stun=Math.max(p.stun,0.7); this.ev.push({t:"jolt",i:p.i}); } }
         if(st.t<=0&&p.st===st){ this.ev.push({t:"cure",i:p.i,name:st.name}); if(st.name==="Freeze") p.thawT=5; p.st=null; } } }
     this.checkEnd(); if(this.over) return;
     // the two sides decide in a random order each step, so neither always gets the first move
@@ -928,7 +928,7 @@ class Arena{
       if(p.ai==="human"){ if(p.wantDir&&!p.hold) this.walk(p,p.wantDir); } else (p.ai==="naive"?this.naive(p):this.smart(p)); }
     if(this.turn||this.over) return;
     this.t+=AR.DT;
-    if(this.t>=AR.TIME){ this.over=true; const r=this.p.map(p=>p.hp/p.maxhp); this.winner=r[0]===r[1]?null:r[0]>r[1]?0:1; this.judged=true; if(this.winner===null&&this.noDraw) this.winner=this.p[0].dealt>=this.p[1].dealt?0:1; }
+    if(this.t>=(this.timeLimit||AR.TIME)){ this.over=true; const r=this.p.map(p=>p.hp/p.maxhp); this.winner=r[0]===r[1]?null:r[0]>r[1]?0:1; this.judged=true; if(this.winner===null&&this.noDraw) this.winner=this.p[0].dealt>=this.p[1].dealt?0:1; }
   }
   /* a support skill: it works on the user, or on the target for the ones that lower, inflict, taunt or erase */
   support(p,m,roll){ const o=this.p[1-p.i];
@@ -971,8 +971,8 @@ class Arena{
   strike(p,m,roll){
     const o=this.p[1-p.i], d=this.dirTo(p), R=this.rand;
     if(o.dodging&&m.dmg&&!m.noDodge){ o.dodging=false; this.ev.push({t:"miss",i:p.i,m,why:"dodge",tapped:true}); return; }   // the player tapped Dodge in time
-    if(m.dash){ const want=m.dash==="near"?14:AR.BODY+2; p.x=o.x-d*want; p.x=Math.max(0,Math.min(AR.LEN,p.x)); }
-    else if(!this.inRange(m)){ this.ev.push({t:"miss",i:p.i,m,why:"out"}); return; }   // it stepped out of reach during the windup
+    if(m.dash&&!this.duel){ const want=m.dash==="near"?14:AR.BODY+2; p.x=o.x-d*want; p.x=Math.max(0,Math.min(AR.LEN,p.x)); }
+    else if(!this.inRange(m)){ this.ev.push({t:"miss",i:p.i,m,why:"out"}); if(this.duel&&m.dmg&&o.f.ability==="Counterpunch"){ o.cpunch=1; this.ab(o,"Counterpunch"); } return; }   // in a duel a lunge has already stepped in, and a foe that stepped out of reach counts as a dodge
     if(o.buff.bubble&&(m.range==="Mid"||m.range==="Far")){ delete o.buff.bubble; this.ev.push({t:"miss",i:p.i,m,why:"block"}); return; }
     if(o.buff.riposte&&m.dmg&&!m.cast){ delete o.buff.riposte; const back=Math.max(1,Math.round(m.dmg*0.9*(0.9+R()*0.2)));
       this.ev.push({t:"miss",i:p.i,m,why:"parry"}); p.hp=Math.max(0,p.hp-back); o.dealt+=back; this.ev.push({t:"riposte",i:o.i,dmg:back}); return; }

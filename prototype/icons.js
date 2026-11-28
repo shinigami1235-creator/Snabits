@@ -32,7 +32,7 @@ function iconize() {
   const duel = typeof AT !== 'undefined' && AT && AT.ar && AT.ar.duel;   // in a turn-based duel the Dodge button is Wait
   for (const [id, n] of [['at-l', 'Left'], ['at-r', 'Right'], ['at-up', 'Up'], ['at-dn', 'Down'], ['at-dodge', 'Dodge']]) if (!(duel && id === 'at-dodge')) put(document.getElementById(id), n, false, 28);
   const wt = duel && document.getElementById('at-dodge'); if (wt && wt.dataset.ic !== 'Wait') { wt.dataset.ic = 'Wait'; wt.innerHTML = '<span>Wait</span>'; }
-  const sh = document.getElementById('at-shove'); if (sh) { const skip = /Skip/.test(sh.textContent); if (skip) { if (sh.dataset.ic !== 'Skip') { sh.dataset.ic = 'Skip'; sh.innerHTML = ICON('Skip', 22) + '<span>Skip</span>'; sh.style.gap = '6px'; } } else put(sh, 'Shove', false, 28); }
+  const sh = document.getElementById('at-shove'); if (sh && sh.dataset.ic !== 'Team') { const skip = /Skip/.test(sh.textContent); if (skip) { if (sh.dataset.ic !== 'Skip') { sh.dataset.ic = 'Skip'; sh.innerHTML = ICON('Skip', 22) + '<span>Skip</span>'; sh.style.gap = '6px'; } } else put(sh, 'Shove', false, 28); }
 }
 
 /* the screens redraw their buttons often, so icons go back on whenever the page changes, at most once a frame */

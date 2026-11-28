@@ -3,7 +3,7 @@
    different builds apart, a heartbeat spots dropouts, and the guest rejoins on its own for 45 seconds.
    Needs peer.js, game.js, ghost.js, ranch.js and battle-ui.js. */
 const NET_PFX="snabits-r1-", NET_CODES="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const NET_VER=(()=>{ let t=String(Fight)+JSON.stringify(SKILLS)+Object.keys(FAMILY).join(); let h=2166136261; for(let i=0;i<t.length;i+=3) h=Math.imul(h^t.charCodeAt(i),16777619); return (h>>>0).toString(36).slice(0,5).toUpperCase(); })();
+var NET_VER=(()=>{ let t=String(Fight)+JSON.stringify(SKILLS)+Object.keys(FAMILY).join(); let h=2166136261; for(let i=0;i<t.length;i+=3) h=Math.imul(h^t.charCodeAt(i),16777619); return (h>>>0).toString(36).slice(0,5).toUpperCase(); })();
 const LN={on:false,host:false,peer:null,conn:null,code:"",opp:null,oppCode:"",seed:0,mine:null,theirs:null,lastRx:0,lastHb:0,away:false,reconn:null,inFight:false,parts:{},log:[]};
 function nl(t){ LN.log.push(new Date().toTimeString().slice(0,8)+" "+t); if(LN.log.length>200) LN.log.shift(); }
 function netPeerOpts(){ const m=location.hash.match(/peer=([^&]+)/); if(!m) return {}; const [h,p]=decodeURIComponent(m[1]).split(":"); return {host:h,port:+p||9000,path:"/",secure:false,key:"peerjs"}; }
@@ -93,7 +93,7 @@ function hostWait(){
     el("nr-leave").onclick=()=>{ netLeave(); openRooms(); }; return; }
   panel(`<div style="flex-basis:100%;font-size:13px">Room ${LN.code}. Your friend is here.</div>${lobbyCard(displayName(RS))}${lobbyCard(LN.oppName)}
     <button class="rb" id="nr-start">Start the fight</button><button class="rb" id="nr-leave">Close the room</button>`);
-  el("nr-start").onclick=()=>{ LN.seed=Math.floor(Math.random()*1e9); nSend({t:"start",seed:LN.seed}); startNetFight(); };
+  el("nr-start").onclick=()=>{ LN.seed=Math.floor(Math.random()*1e9); const duel=netDuelOk(); nSend({t:"start",seed:LN.seed,duel}); startNetFight(duel); };
   el("nr-leave").onclick=()=>{ netLeave(); openRooms(); };
 }
 function guestWait(){
@@ -104,9 +104,12 @@ function guestWait(){
 /* ---------- messages ---------- */
 function nHandle(m){
   const t=m.t;
+  if(t==="dpick"){ if(LN.dq) LN.dq[m.r]=m.o; return; }   // the friend's pick in a duel, used when that turn comes up
+  if(t==="dhash"){ netDuelHash(m); return; }
+  if(t==="dsync"){ netDuelSync(m.st); return; }
   if(t==="away"){ LN.away=true; return; } if(t==="back"){ LN.away=false; return; }
   if(t==="deny"){ say(m.why); netClose(); openRooms(m.why); if(m.old) verCheck().then(j=>{ if(!VER_NEW) { VER_NEW=j||{v:Date.now()}; verBar(); } }); return; }
-  if(t==="bye"){ say(`${LN.oppName||"The other player"} left the room.`); const wasHost=LN.host; if(B&&B.net){ $("battle").style.display="none"; B=null; }
+  if(t==="bye"){ say(`${LN.oppName||"The other player"} left the room.`); const wasHost=LN.host; if(B&&B.net){ $("battle").style.display="none"; B=null; } if(AT&&AT.opts&&AT.opts.net){ atStop(); const d=document.getElementById("atest"); if(d) d.style.display="none"; }
     if(wasHost){ LN.opp=null; LN.oppName=""; LN.conn=null; LN.inFight=false; hostWait(); } else { netClose(); openRooms(); } return; }
   if(LN.host){
     if(t==="hello"){
@@ -123,7 +126,7 @@ function nHandle(m){
     return;
   }
   if(t==="room"){ try{ LN.opp=readGhost(m.mon); }catch(e){} LN.oppName=m.name; if(!LN.inFight) guestWait(); return; }
-  if(t==="start"){ LN.seed=m.seed; startNetFight(); return; }
+  if(t==="start"){ LN.seed=m.seed; startNetFight(!!m.duel); return; }
   if(t==="turn"){ guestTurn(m); return; }
   if(t==="sync"&&B&&B.net){ nApply(B.fight,m.st); B.shown=B.fight.p.map(x=>x.hp); drawPanels(); LN.mine=null; drawButtons(); return; }
 }
@@ -136,7 +139,8 @@ function nApply(f,st){ // the guest sees the fight from its own side, so sides s
   [0,1].forEach(i=>{ const d=st.p[1-i], x=f.p[i]; for(const k of Object.keys(d)){ x[k]=k==="charging"?(d.charging?x.skills.find(s=>s.name===d.charging)||null:null):d[k]; } });
   f.turn=st.turn; f.over=st.over; f.winner=st.winner===null||st.winner===undefined?null:1-st.winner; f.judged=st.judged; f.field=st.field;
 }
-function startNetFight(){
+function startNetFight(duel){
+  if(duel){ startNetDuel(); return; }
   LN.inFight=true; LN.mine=null; LN.theirs=null; nWakeLock(true);
   const me=fightMon(RS), opp=LN.opp, foe={fm:fightMon(opp),skills:opp.equip,level:opp.level,fighter:playerFighter(opp),m:opp.m};
   const fight=new Fight(playerFighter(RS),foe.fighter,rng(LN.seed));
@@ -177,4 +181,33 @@ function netEnd(){
   $("b-result").style.display="block"; $("b-fight").classList.add("done");
   el("b-room").onclick=()=>{ $("battle").style.display="none"; B=null; LN.host?hostWait():guestWait(); };
   el("b-leave").onclick=()=>{ $("battle").style.display="none"; B=null; netLeave(); openRooms(); };
+}
+
+/* ---------- friend fights as turn-based duels (Gid, 28 Nov 2026) ----------
+   Both phones build both Snabits from their ghost codes and run the same duel from the same seed. Each sends its pick, and the
+   turn plays once both are in. After each turn both send a short check of the HP and squares, and if the guest's copy has
+   drifted the host sends its state over. The host decides whether the room fights in turns, from its own setting. */
+const netDuelOk=()=>typeof duelOn==="function"&&duelOn()&&typeof atBegin==="function"&&typeof CHIBI_ART!=="undefined"&&!!CHIBI_ART;
+function startNetDuel(){
+  LN.inFight=true; LN.dq={}; LN.dh={}; nWakeLock(true);
+  const meG=readGhost(ghostCode(RS)), side=(g,name)=>{ const f=arPlayer(g); f.name=name; return {f,spec:chibiSpec(fightMon(g),g),level:g.level}; };
+  const A=side(meG,displayName(RS)), B2=side(LN.opp,LN.oppName||"Friend");
+  atBegin(A,B2,{mode:"control",title:`Friend room ${LN.code}`,rand:rng(LN.seed),duel:true,net:{host:LN.host},mus:"cup",onEnd:()=>{ LN.inFight=false; nWakeLock(false); LN.host?hostWait():guestWait(); }});
+  const ar=AT.ar; ar.p[1].ai="net"; ar.seat=LN.host?[0,1]:[1,0]; AT.netRound=ar.round;
+}
+/* called each frame from the fight screen: the friend's pick for this turn, and the check after each turn */
+function netDuelTick(ar){
+  const o=LN.dq&&LN.dq[ar.round];
+  if(o&&ar.needs(1)){ const pk=o.k==="act"?{k:"act",m:ar.p[1].f.moves.find(x=>x.name===o.m)}:{k:o.k}; delete LN.dq[ar.round]; if(!ar.choose(1,pk)) nl("friend pick refused "+JSON.stringify(o)); }
+  if(ar.round!==AT.netRound&&ar.phase==="pick"&&!ar.turn){ AT.netRound=ar.round; const h=netDuelState(ar); LN.dh[ar.round]=h; nSend({t:"dhash",r:ar.round,h:netHashOf(h)}); }
+}
+/* the state both phones should agree on, host first */
+function netDuelState(ar){ const q=ar.bySeat(); return {round:ar.round,solo:ar.solo==null?null:ar.seat[ar.solo],p:q.map(x=>({hp:x.hp,focus:Math.round(x.focus*10)/10,cell:ar.seat[0]===0?ar.cell[x.i]:DU.CELLS-1-ar.cell[x.i],gauge:Math.round(ar.gauge[x.i]*10)/10,st:x.st?{name:x.st.name,t:x.st.t,tick:x.st.tick,from:x.st.from==null?null:ar.seat[x.st.from]}:null,stg:{...x.stg}}))}; }
+const netHashOf=h=>JSON.stringify([h.round,h.solo,h.p.map(x=>[x.hp,Math.round(x.focus),x.cell,x.st&&x.st.name])]);
+function netDuelHash(m){ const mine=LN.dh&&LN.dh[m.r]; if(!mine||netHashOf(mine)===m.h) return; nl("duel drift on turn "+m.r); if(LN.host) nSend({t:"dsync",st:mine}); }
+/* the guest takes the host's state when the two copies drift apart */
+function netDuelSync(st){
+  if(LN.host||!AT||!AT.ar||!AT.ar.duel) return; const ar=AT.ar;
+  st.p.forEach((d,seat)=>{ const x=ar.p[ar.seat.indexOf(seat)]; x.hp=d.hp; x.focus=d.focus; ar.cell[x.i]=ar.seat[0]===0?d.cell:DU.CELLS-1-d.cell; x.x=ar.cx(ar.cell[x.i]); ar.gauge[x.i]=d.gauge; x.st=d.st?{...d.st,from:d.st.from==null?null:ar.seat.indexOf(d.st.from)}:null; x.stg={...d.stg}; });
+  ar.solo=st.solo==null?null:ar.seat.indexOf(st.solo); nl("synced from the host");
 }

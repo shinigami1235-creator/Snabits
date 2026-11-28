@@ -62,7 +62,7 @@ function infoStatus(s) {
     <div class="i-card">${stats}</div>
     <div class="i-card i-rows">
       <span class="k">Personality</span><span><b>${P[0]}</b> · ${STATS[P[1]]} +10%, ${STATS[P[2]]} −10%</span>
-      <span class="k">Ability</span><span><b>${m.ability[0]}</b> · ${m.ability[1].charAt(0).toLowerCase() + m.ability[1].slice(1)}</span>
+      <span class="k">Ability</span><span><b>${m.ability[0]}</b> · ${abilityText(m.ability).charAt(0).toLowerCase() + abilityText(m.ability).slice(1)}</span>
       <span class="k">Likes</span><span>${tasteLine(s, 'like')}</span>
       <span class="k">Dislikes</span><span>${tasteLine(s, 'dis')}</span>
       <span class="k">Raised</span><span><div class="i-lean"><b style="left:calc(${lean}% - 3px)"></b></div><div class="i-ends"><span>Spoiled</span><span>${raised}</span><span>Strict</span></div></span>

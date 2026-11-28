@@ -87,6 +87,7 @@ function findTeam(){
 const teamPrize=()=>PLAYER.teamWeek===PLAYER.week?0:500*(GRADES.indexOf(TM.grade||"E")+1);
 
 function teamFight(mine,foes){
+  if(typeof duelOn==="function"&&duelOn()&&typeof atBegin==="function"&&typeof CHIBI_ART!=="undefined"&&CHIBI_ART){ teamDuel(mine,foes); return; }
   const ta=mine.map(playerFighter), tb=foes.map(o=>makeFighter(o.fm,o.skills,o.level));
   const fight=new TeamFight(ta,tb);
   B={fight,team:true,busy:false,fast:false,shown:fight.p.map(f=>f.hp),cur:fight.p.slice(),mus:"cup",opts:{team:true}};
@@ -96,6 +97,15 @@ function teamFight(mine,foes){
   $("b-log").innerHTML=""; $("b-result").style.display="none";
   logLine(`Team battle, 6 on 6. ${ta[0].name} leads for you and ${tb[0].name} for them.`);
   drawPanels(); drawButtons();
+}
+/* team battle on the turn-based duel screen: a swap takes your turn, a knocked-out Snabit is replaced for free */
+function teamDuel(mine,foes){
+  const me=mine.map(s=>{ const f=arPlayer(s); f.name=displayName(s); return {f,spec:chibiSpec(fightMon(s),s),level:s.level}; });
+  const them=foes.map(o=>({f:arFoe(o),spec:chibiSpec(o.fm),level:o.level}));
+  atBegin(me[0],them[0],{team:[me,them],mode:"control",title:"Team battle",mus:"cup",onEnd:r=>{
+    const won=r.winner===0, prize=won?teamPrize():0;
+    if(prize){ PLAYER.bits+=prize; PLAYER.teamWeek=PLAYER.week; say(`The team won ${prize} bits.`); }
+    PLAYER.teamWins=(PLAYER.teamWins||0)+(won?1:0); saveGame(); if(typeof drawUI==="function") drawUI(); openTeam(); }});
 }
 function teamSprite(who,f){ f=f||B.fight.p[who]; const c=$(who===0?"b-me-sprite":"b-foe-sprite"); paintSprite(c,f.m); c.className="bsprite"; }
 

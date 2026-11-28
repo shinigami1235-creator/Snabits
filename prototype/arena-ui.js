@@ -107,7 +107,7 @@ const AT_FWD=new Set(["punch","punchwind"]);
 function atFace(P){ const Q=typeof P==="string"?CHIBI.blend(P,P,1):P; return {...Q,arm:[Q.arm[1],Q.arm[0]],lean:-(Q.lean||0),tilt:-(Q.tilt||0)}; }
 function atBegin(A,B,opts){
   atStop(); atStyle(); let dv=document.getElementById("atest"); if(!dv){ dv=document.createElement("div"); dv.id="atest"; document.body.appendChild(dv); } dv.style.display="flex";
-  const R=opts.rand||Math.random, meFam=opts.me, foeFam=opts.foe, auto=opts.mode==="auto", DUEL=opts.duel!=null?!!opts.duel:typeof duelOn==="function"&&duelOn(), ar=new (DUEL?Duel:Arena)(A.f,B.f,R,[auto?"smart":"human","smart"]); ar.live=true; ar.noDraw=!!opts.noDraw; if(opts.foeHp!=null) ar.p[1].hp=Math.max(1,Math.round(ar.p[1].maxhp*opts.foeHp));   // a tag team: the next Snabit steps in against what the last one left   // each move pauses the fight while it plays
+  const R=opts.rand||Math.random, meFam=opts.me, foeFam=opts.foe, auto=opts.mode==="auto", DUEL=opts.duel!=null?!!opts.duel:typeof duelOn==="function"&&duelOn(), ar=opts.team?new TeamDuel(opts.team[0].map(X=>X.f),opts.team[1].map(X=>X.f),R,[auto?"smart":"human","smart"]):new (DUEL?Duel:Arena)(A.f,B.f,R,[auto?"smart":"human","smart"]); ar.live=true; ar.noDraw=!!opts.noDraw; if(opts.foeHp!=null) ar.p[1].hp=Math.max(1,Math.round(ar.p[1].maxhp*opts.foeHp));   // a tag team: the next Snabit steps in against what the last one left   // each move pauses the fight while it plays
   const order=["Close","Near","Mid","Far","Any"];
   const moves=A.f.moves.slice().sort((a,b)=>order.indexOf(a.range)-order.indexOf(b.range)||a.cost-b.cost);
   AT={ar,A,B,moves,auto:false,last:performance.now(),acc:0,te:0,freeze:0,trauma:0,raf:0,side:[A.spec,B.spec].map(spec=>({spec,x:null,shown:"idle",from:"idle",t0:0,dir:1})),fx:[],done:false,me:meFam,foe:foeFam,opts};
@@ -153,15 +153,33 @@ function atBegin(A,B,opts){
 function atDuelControls(ar,moves){
   const hits=m=>m.dmg&&!m.swap?0:1; for(const b of AR.BANDS){ AT.lists[b]=moves.filter(m=>duUse(m).includes(b)).sort((x,y)=>hits(x)-hits(y)); AT.idx[b]=0; }
   const no=id=>{ const k=document.getElementById(id); k.classList.remove("no"); void k.offsetWidth; k.classList.add("no"); };
-  const pick=(id,o)=>{ if(!ar.choose(0,o)) no(id); };
+  const pick=(id,o)=>{ if(!ar.choose(0,o)) no(id); else if(AT.opts&&AT.opts.net&&typeof nSend==="function") nSend({t:"dpick",r:ar.round,o:{k:o.k,m:o.m&&o.m.name,j:o.j}}); };
   // ◀ ▶ are left and right on screen, so which one steps forward depends on which side the opponent stands
   document.getElementById("at-l").onclick=()=>pick("at-l",{k:ar.dirTo(ar.p[0])<0?"fwd":"back"});
   document.getElementById("at-r").onclick=()=>pick("at-r",{k:ar.dirTo(ar.p[0])>0?"fwd":"back"});
   const w=document.getElementById("at-dodge"); w.className="btn"; w.innerHTML="Wait"; w.setAttribute("aria-label","Wait"); w.style.fontSize="14px"; w.onclick=()=>pick("at-dodge",{k:"wait"});
-  const sh=document.getElementById("at-shove"); if(!(AT.opts&&AT.opts.mode==="auto")) sh.style.display="none";
-  document.getElementById("at-atk").onclick=()=>{ const b=ar.band(), m=AT.lists[b][AT.idx[b]]; if(!m||!ar.choose(0,{k:"act",m})) no("at-atk"); };
+  const sh=document.getElementById("at-shove"); if(!(AT.opts&&AT.opts.mode==="auto")){ if(ar.teams){ sh.className="btn"; sh.dataset.ic="Team"; sh.innerHTML="<span>Team</span>"; sh.style.fontSize="14px"; sh.onclick=()=>atBench(false); } else sh.style.display="none"; }
+  document.getElementById("at-atk").onclick=()=>{ const b=ar.band(), m=AT.lists[b][AT.idx[b]]; if(!m) { no("at-atk"); return; } pick("at-atk",{k:"act",m}); };
   const top=document.querySelector("#atest .htop"); if(top&&!document.getElementById("at-g0")) top.insertAdjacentHTML("beforeend",`<div class="dugauge"><span><i id="at-g0"></i></span><span><i id="at-g1"></i></span></div>`);
-  if(!document.getElementById("du-css")){ const st=document.createElement("style"); st.id="du-css"; st.textContent=`#atest .dugauge{display:flex;gap:6px;justify-content:center;margin-top:4px}#atest .dugauge span{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}#atest .dugauge i{display:block;height:100%;width:0;background:#ffc93c;transition:width .3s}#atest .dugauge span+span i{background:#ff7a7a}#atest .ctl3.dubusy .btn{opacity:.45}`; document.head.appendChild(st); }
+  if(!document.getElementById("du-css")){ const st=document.createElement("style"); st.id="du-css"; st.textContent=`#atest .dugauge{display:flex;gap:6px;justify-content:center;margin-top:4px}#atest .dugauge span{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}#atest .dugauge i{display:block;height:100%;width:0;background:#ffc93c;transition:width .3s}#atest .dugauge span+span i{background:#ff7a7a}#atest .ctl3.dubusy .btn{opacity:.45}#at-bench{position:absolute;left:12px;right:12px;bottom:12px;z-index:30;background:rgba(20,16,30,.94);border-radius:16px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#at-bench .bq{grid-column:1/-1;color:#fff;font-weight:700;font-size:15px}#at-bench .btn{height:auto;padding:8px;display:flex;flex-direction:column;align-items:flex-start;font-size:14px}#at-bench small{opacity:.75;font-size:12px}`; document.head.appendChild(st); }
+}
+/* team duel: the bench, as this turn's pick or forced after a knockout */
+function atBench(forced){
+  const ar=AT.ar, scr=document.querySelector("#atest .scr"); if(!scr||!ar.teams) return; let d=document.getElementById("at-bench");
+  if(!forced&&!ar.needs(0)) return;
+  if(!d){ d=document.createElement("div"); d.id="at-bench"; scr.appendChild(d); }
+  const T=AT.opts.team[0], rows=ar.bench(0).map(({j,q})=>`<button class="btn" data-j="${j}"><b>${T[j].f.name}</b><small>${Math.max(0,Math.round(q.hp))}/${q.maxhp} HP${q.st?" · "+q.st.name:""}</small></button>`).join("");
+  d.innerHTML=`<div class="bq">${forced?`${ar.p[0].f.name} is down. Who goes in?`:"A swap takes this turn."}</div>${rows}${forced?"":`<button class="btn" data-x="1">Back</button>`}`;
+  d.dataset.forced=forced?"1":"";
+  d.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ const j=+b.dataset.j; if(forced?ar.replace(0,j):ar.choose(0,{k:"swap",j})) d.remove(); });
+  const x=d.querySelector("[data-x]"); if(x) x.onclick=()=>d.remove();
+}
+function atSwapIn(e){
+  const ar=AT.ar, T=AT.opts.team[e.i][e.j], S=AT.side[e.i]; S.spec=T.spec; S.shown="idle"; S.from="idle"; S.pose=null; S.anim=null; S.ko=null; S.hop={t0:AT.te,h:22};
+  if(e.i===0){ const order=["Close","Near","Mid","Far","Any"]; atDuelControls(ar,T.f.moves.slice().sort((a,b)=>order.indexOf(a.range)-order.indexOf(b.range)||a.cost-b.cost)); }
+  else { AT.foeBest={}; for(const b of AR.BANDS){ const c=T.f.moves.filter(m=>duUse(m).includes(b)&&m.dmg).sort((x,y)=>y.dmg*(y.hits||1)*y.acc-x.dmg*(x.hits||1)*x.acc); AT.foeBest[b]=c[0]||null; } }
+  AT.special[e.i]=(()=>{ const t=T.f.moves.filter(m=>m.dmg>=70).sort((a,b)=>b.dmg-a.dmg)[0]; return t?t.name:null; })();
+  AT.rowsHtml=null; if(typeof atSfx==="function") atSfx("step");
 }
 function duelOn(){ return typeof PLAYER==="undefined"||!PLAYER||PLAYER.turnFights!==false; }
 function atSize(){ const cv=document.getElementById("at-cv"), scr=cv.parentElement, W=scr.clientWidth||390;
@@ -250,6 +268,7 @@ const atMoveTier=(i,m)=>{ if(atIsSig(i,m)||(ANIM[AR_KIND[m.base||m.name]]||{}).s
 const AT_CHARGE={light:170,heavy:430,special:760,sig:1250};
 /* what the engine reports becomes the game's own battle animation */
 function atEvent(e,now){
+  if(e.t==="swapin"){ atSwapIn(e); return; }
   const S=AT.side[e.i], m=e.m, te=AT.te, sp=S.spec;
   if(typeof atFx==="function") atFx(e,now);
   if(e.t==="start"){
@@ -842,9 +861,11 @@ function atHud(){
   if(hb.classList.contains("atsw")!==sw){ hb.classList.toggle("atsw",sw); hb.classList.remove("flash"); void hb.offsetWidth; hb.classList.add("flash"); }
   const nd=document.getElementById("at-need"), at=`calc(${100*Math.min(99,mc)/99}% - 1px)`; nd.style.left=sw?"auto":at; nd.style.right=sw?at:"auto";
   document.getElementById("at-fb0").classList.toggle("ok",ar.p[0].focus>=mc&&ar.inRange(m));
-  document.getElementById("at-clock").textContent=ar.duel?`Turn ${ar.round}`:Math.max(0,Math.ceil(AR.TIME-ar.t));
+  if(ar.duel&&AT.opts&&AT.opts.net&&typeof netDuelTick==="function") netDuelTick(ar);
+  document.getElementById("at-clock").textContent=ar.duel?(AT.opts&&AT.opts.net&&ar.pick[0]&&ar.needs(1)?"Waiting":`Turn ${ar.round}`):Math.max(0,Math.ceil(AR.TIME-ar.t));
   if(ar.duel){ for(const i of [0,1]){ const g=document.getElementById("at-g"+i); if(g) g.style.width=Math.min(100,ar.gauge[i])+"%"; }
-    const c=document.querySelector("#atest .ctl3"); if(c) c.classList.toggle("dubusy",!ar.needs(0)||!!ar.turn); }
+    const c=document.querySelector("#atest .ctl3"); if(c) c.classList.toggle("dubusy",!ar.needs(0)||!!ar.turn||!!(ar.need&&ar.need.length));
+    if(ar.need&&ar.need.includes(0)&&!ar.turn&&!(AT.opts&&AT.opts.mode==="auto")&&!document.getElementById("at-bench")) atBench(true); }
   const sh=document.getElementById("at-shove"), can=arBand(g)==="Close"&&!(ar.p[0].shoveCool>0); if(!(AT.opts&&AT.opts.mode==="auto")&&!ar.duel) sh.classList.toggle("off",!can);
   { const dg=document.getElementById("at-dodge"), p0=ar.p[0]; if(dg&&!ar.duel){ const k=p0.dodgeCool>0?1-p0.dodgeCool/ar.dodgeWait(p0):1; dg.style.setProperty("--cd",(k*360).toFixed(1)+"deg"); dg.classList.toggle("cool",k<1); } }   // the ring fills back up as Dodge recharges
 
@@ -880,7 +901,7 @@ function atStage(c,W,H,FY,wild){
 function atResult(){
   if(!AT) return; const ar=AT.ar, d=document.getElementById("atest"), w=ar.winner, o=AT.opts||{};
   const div=document.createElement("div"); div.className="res";
-  const how=ar.duel?(ar.judged?`The judges called it after ${ar.round-1} turns`:`It ended in a knockout on turn ${ar.round}`):ar.judged?"The judges called it after 60 seconds":`It ended in a knockout at ${Math.round(ar.t)} seconds`;
+  const how=ar.teams?(ar.judged?`The judges called it after ${ar.round-1} turns`:w===0?`${ar.left(0)} of your ${ar.teams[0].length} were still standing after ${ar.round} turns`:`They had ${ar.left(1)} left after ${ar.round} turns`):ar.duel?(ar.judged?`The judges called it after ${ar.round-1} turns`:`It ended in a knockout on turn ${ar.round}`):ar.judged?"The judges called it after 60 seconds":`It ended in a knockout at ${Math.round(ar.t)} seconds`;
   if(!o.onEnd){
     div.innerHTML=`<h2>${w===0?"You win":w===1?"You lose":"Draw"}</h2><div>${how} and you dealt ${ar.p[0].dealt} and took ${ar.p[1].dealt}.</div>
       <div class="row"><button class="btn" id="at-again">Again</button><button class="btn" id="at-pick">Pick Snabits</button></div>`;
@@ -891,7 +912,7 @@ function atResult(){
   const tz=s&&s.likeT&&typeof taste==="function"?taste("battle",null,s):null; let tl="";
   if(tz){ const first=tasteFound(tz,s); s.stress=Math.max(0,s.stress+(tz==="like"?-4:6)); s.spoil+=tz==="like"?2:-1; tl=tz==="like"?(first?"It loves a good fight.":"It enjoyed that."):(first?"It hates fighting.":"It didn't enjoy that."); }
   if(typeof musJingle==="function"&&w!==null) musJingle(w===0);
-  div.innerHTML=`<h2>${w===0?"Win":w===1?"Loss":"Draw"}</h2><div>${how} and ${displayNameOf(ar.p[0])} dealt ${ar.p[0].dealt} and took ${ar.p[1].dealt}.</div>
+  div.innerHTML=`<h2>${w===0?"Win":w===1?"Loss":"Draw"}</h2><div>${how} and ${ar.teams?"your team":displayNameOf(ar.p[0])} dealt ${ar.teams?ar.mem[0].reduce((t,q)=>t+(q?q.dealt:0),0):ar.p[0].dealt} and took ${ar.teams?ar.mem[1].reduce((t,q)=>t+(q?q.dealt:0),0):ar.p[1].dealt}.</div>
     ${lines.map(t=>`<div style="margin-top:6px;color:#ffc93c">${t}</div>`).join("")}${tl?`<div style="margin-top:6px">${tl}</div>`:""}
     <div class="row"><button class="btn" id="at-cont" style="background:#ffc93c;color:#14151d;border-color:#ffc93c">Continue</button></div>`;
   d.appendChild(div);
