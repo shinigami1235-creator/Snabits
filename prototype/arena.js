@@ -1192,6 +1192,9 @@ function arFoe(o){
   if(o.boss){ f.maxhp=Math.round(f.maxhp*1.25); f.hp=f.maxhp; f.name=o.boss; }
   return f;
 }
+/* the moves a computer Snabit really fights with, strongest first, for its match card and wild card (the old 4-skill list
+   left out its family moves) */
+function foeMoveNames(o, n = 4){ try { return arFoe({ ...o, fighter: null }).moves.filter(m => m.dmg).sort((a, b) => b.dmg * (b.hits || 1) - a.dmg * (a.hits || 1)).slice(0, n).map(m => m.name).join(", "); } catch (e) { return (o.skills || []).join(", "); } }
 /* a fight worked out off screen, in the shape the old simFight gave: winner, judged, how long it ran, and both sides' HP */
 function arSim(a,b,rand,noDraw,shown){
   const ar=new (typeof Duel!=="undefined"&&typeof duelOn==="function"&&duelOn()?Duel:Arena)(a,b,rand); ar.noDraw=!!noDraw;

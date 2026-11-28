@@ -916,7 +916,7 @@ function atResult(){
     ${lines.map(t=>`<div style="margin-top:6px;color:#ffc93c">${t}</div>`).join("")}${tl?`<div style="margin-top:6px">${tl}</div>`:""}
     <div class="row"><button class="btn" id="at-cont" style="background:#ffc93c;color:#14151d;border-color:#ffc93c">Continue</button></div>`;
   d.appendChild(div);
-  document.getElementById("at-cont").onclick=()=>{ const res={winner:w,turns:Math.round(ar.t),secs:Math.round(ar.t),judged:!!ar.judged,hpLeft:ar.p[0].hp/ar.p[0].maxhp,foeHpLeft:ar.p[1].hp/ar.p[1].maxhp,learned:lines};
+  document.getElementById("at-cont").onclick=()=>{ const res={winner:w,turns:ar.duel?ar.round:Math.round(ar.t),secs:ar.duel?null:Math.round(ar.t),judged:!!ar.judged,hpLeft:ar.p[0].hp/ar.p[0].maxhp,foeHpLeft:ar.p[1].hp/ar.p[1].maxhp,learned:lines};
     atStop(); d.style.display="none"; d.innerHTML=""; o.onEnd(res); };
 }
 const displayNameOf=p=>p.f.name||"It";
@@ -944,7 +944,7 @@ function atPresetCard(s,done){
     d.innerHTML=`<div class="pick"><h2>Moves</h2><p>Tap a move to keep it out of fights. Each preset keeps its own choice.</p>
       <div class="fams" style="grid-template-columns:repeat(3,1fr)">${[0,1,2].map(k=>`<button class="btn ${k===s.arPreset?"on":""}" data-p="${k}">Preset ${k+1}</button>`).join("")}</div>
       <div style="display:flex;flex-direction:column;gap:6px">${all.map(m=>`<button class="btn" data-m="${m.name}" style="height:44px;justify-content:flex-start;gap:10px;padding:0 12px;${off.includes(m.name)?"opacity:.35":""}">
-        <span style="width:22px;height:22px;display:flex">${atIcon(m)}</span><span style="flex:1;text-align:left">${m.name}</span><small style="color:${AT_RC[m.range]}">${m.range}</small><small style="color:#ffc93c;min-width:24px;text-align:right">${m.cost}</small></button>`).join("")}</div>
+        <span style="width:22px;height:22px;display:flex">${atIcon(m)}</span><span style="flex:1;text-align:left">${m.name}</span><small style="color:${AT_RC[m.range]||AT_RC.Mid}">${typeof duelOn==="function"&&duelOn()&&typeof duBands==="function"?duBands(m).join(" "):m.range}</small><small style="color:#ffc93c;min-width:24px;text-align:right">${m.cost}</small></button>`).join("")}</div>
       <button class="btn go" id="at-fight">Done</button></div>`;
     d.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ s.arPreset=+b.dataset.p; draw(); });
     d.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const n=b.dataset.m, i=off.indexOf(n); if(i>=0) off.splice(i,1); else { const left=all.filter(m=>m.dmg&&!off.includes(m.name)&&m.name!==n); if(left.length) off.push(n); } draw(); });
