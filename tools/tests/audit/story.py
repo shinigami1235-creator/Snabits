@@ -64,7 +64,7 @@ async def main():
         # 120 mission endings off screen: the result the report uses is the one the fight screen's own stepping gives
         mm = await pg.evaluate("""()=>{ let n=0, same=0; const s=RS, real=runMission;
           for(let k=0;k<120;k++){ const a={reg:REGIONS[k%12].n,kind:['Scout','Gather','Hunt'][k%3],level:s.level+(k%4)-1,seed:7000+k}, tp=s.tp.slice(), res=resolveMission(s,a); s.tp=tp; const foe=endFoe(s,res), snap=fightSnapshot(s);
-            const used=arSim(arPlayer(snap),arFoe(foe),rng(res.endSeed+1),true,true), ar=new Arena(arPlayer(snap),arFoe(foe),rng(res.endSeed+1),['smart','smart']); ar.live=true; ar.noDraw=true; while(!ar.over){ ar.step(); if(ar.turn){ ar.land(); ar.endTurn(); } }
+            const used=arSim(arPlayer(snap),arFoe(foe),rng(res.endSeed+1),true,true), ar=new (typeof duelOn==='function'&&duelOn()?Duel:Arena)(arPlayer(snap),arFoe(foe),rng(res.endSeed+1),['smart','smart']); ar.live=true; ar.noDraw=true; while(!ar.over){ ar.step(); if(ar.turn){ ar.land(); ar.endTurn(); } }
             n++; if(used.winner===ar.winner&&used.p[0].hp===ar.p[0].hp) same++; }
           return {n,same,usesArena:real.toString().includes('arSim(arPlayer(snap)')}; }""")
         C.ok(mm['same'] == mm['n'] and mm['usesArena'], f'mission results come from the arena fight that is shown ({mm})')

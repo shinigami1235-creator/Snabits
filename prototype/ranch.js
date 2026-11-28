@@ -223,6 +223,7 @@ function injectRanch(){
 <div id="r-foot"><div class="set-card"><div class="lab-head"><b>Settings</b><button class="small" id="r-setx">Close</button></div>
 <label class="set-row">Music<input type="checkbox" class="sw" id="r-mus" ${typeof MUS==="undefined"||MUS.on?"checked":""}></label>
 <label class="set-row">Skip scenes<input type="checkbox" class="sw" id="r-off"></label>
+<label class="set-row">Turn-based fights<input type="checkbox" class="sw" id="r-turns"></label>
 <label class="set-row">Show hidden numbers<input type="checkbox" class="sw" id="r-numsbox"></label>
 <div class="set-row">Mystery code<span style="display:flex;gap:6px"><input id="r-code" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:120px;font:700 14px var(--pix);padding:4px 8px;border-radius:8px;border:2px solid var(--line);text-transform:uppercase"><button class="small" id="r-codego">Use</button></span></div><div id="r-codemsg" style="font-size:13px;min-height:0"></div>
 <div class="set-file"><span id="r-filewhen"></span><div class="brow"><button class="small" id="r-export">Save to a file</button><label class="small" for="r-import">Load a save file</label><button class="small install-btn" hidden onclick="installApp()">Install Snabits</button><input type="file" id="r-import" accept=".json,application/json" hidden></div><div id="r-fileask"></div></div>
@@ -247,6 +248,7 @@ function injectRanch(){
   // Skip scenes and Show hidden numbers are saved with the player, so they stay set after a reload
   el("r-off").checked=!!(PLAYER&&PLAYER.noScenes); el("r-numsbox").checked=!!(PLAYER&&PLAYER.showNums);
   el("r-off").onchange=e=>{RS.noScenes=PLAYER.noScenes=e.target.checked; saveGame();};
+  el("r-turns").checked=!(PLAYER&&PLAYER.turnFights===false); el("r-turns").onchange=e=>{ PLAYER.turnFights=e.target.checked; saveGame(); };
   el("r-numsbox").onchange=e=>{RS.showNums=PLAYER.showNums=e.target.checked; saveGame(); drawUI();};
   d.querySelectorAll("#r-menu .rb").forEach(b=>b.onclick=()=>menu(b.dataset.m));
   const cv=el("r-canvas"); RS_bindPointer(cv);
