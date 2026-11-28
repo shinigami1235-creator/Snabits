@@ -13,6 +13,8 @@ Written 29 Nov 2026 with the game-design-review skill. Gid gave no new complaint
 
 **Do first:** make a small team the risky big-reward option, with patrols scaled to team size and the League paying 1.3 times for a solo trip and 1.15 times for two.
 
+**Done 29 Nov 2026 (Gid picked it):** patrols per floor are now 1, 2, 2 for a solo trip, 2, 2, 3 for two and 2, 3, 3 for three (DEEP_PATROLS in deep.js), and the League pays 1.3 times for a solo trip and 1.15 times for two (DEEP_SHARE). Rerun of the team check with the new pay and patrols: sums 11.5, 12.8 and 14.1, and no team beats another on every trait.
+
 **Leave alone:**
 - The duel family balance (41 to 56% for every family in the duel sim).
 - The hunt odds. A close scan's chance climbs from 30% to 50% to 70% after each wrong fight, which feels fair without making the clues pointless.

@@ -43,9 +43,11 @@ if __name__ == "__main__":
     for misses in range(3):
         hot, warm = min(0.85, 0.3 + 0.2 * misses), min(0.4, 0.1 * misses)
         print(f"Hunt after {misses} misses: hot scan {hot:.2f}, warm scan {warm:.2f}, three warm scans in a row {at_least_once(warm, 3):.2f}")
-    # Team size on a deep expedition, scored 1 to 3 on each trait (higher is better for the player)
-    # food: rations per night (fewer is better), backup: Snabits left to fight after a loss, carry: pack slots, pay: League pay
-    teams = {"Solo": {"food": 3, "backup": 1, "carry": 1, "pay": 2}, "Two": {"food": 2, "backup": 2, "carry": 2, "pay": 2},
-             "Three": {"food": 1, "backup": 3, "carry": 3, "pay": 2}}
-    print("Team value sums, rations weighted by what they cost against the pay:", value_sums(teams, {"food": 0.1, "backup": 2, "carry": 1, "pay": 2}))
-    print("Team dominance with rations at 30 bits against ~3,000 bits of pay:", dominated({k: {t: v for t, v in o.items() if t != "food"} for k, o in teams.items()}) or "none")
+    # Team size on a deep expedition, scored on each trait (higher is better for the player), after the 29 Nov 2026 change:
+    # fewer patrols for a small team (5 / 7 / 8 a trip) and the League paying 1.3x solo, 1.15x for two.
+    # food: rations per night (fewer is better), backup: Snabits left to fight after a loss, carry: pack slots,
+    # pay: the League's share, quiet: fewer patrols to fight
+    teams = {"Solo": {"food": 3, "backup": 1, "carry": 1, "pay": 2.6, "quiet": 3}, "Two": {"food": 2, "backup": 2, "carry": 2, "pay": 2.3, "quiet": 2},
+             "Three": {"food": 1, "backup": 3, "carry": 3, "pay": 2, "quiet": 1}}
+    print("Team value sums:", value_sums(teams, {"food": 0.1, "backup": 2, "carry": 1, "pay": 2, "quiet": 1}))
+    print("Team dominance:", dominated(teams) or "none")

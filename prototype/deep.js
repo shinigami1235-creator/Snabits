@@ -177,6 +177,8 @@ function deepHurt(m, share) { if (m.hpMax == null) return; m.hp = Math.max(0, m.
 
 /* ---------- the deep expedition ---------- */
 // one-time things in a room go once they've been dealt with; the stairs, a lair and a waiting tear stay
+// patrols per floor and the League's pay for a team of one, two or three, so a small team is the risky, better-paid trip (REVIEW.md, 29 Nov 2026)
+const DEEP_PATROLS = { 1: [1, 2, 2], 2: [2, 2, 3], 3: [2, 3, 3] }, DEEP_SHARE = { 1: 1.3, 2: 1.15, 3: 1 };
 const DEEP_ONCE = ['chest', 'spring', 'shrine', 'seal', 'cache', 'rival', 'guard', 'block', 'relic', 'lever'];
 const DEEP_LIVE = { pick: null };   // the choice the trip is waiting on, for the tests
 const DEEP_NIGHTS = 4;   // nights at camp on one trip
@@ -212,6 +214,8 @@ async function runDeep(reg, team, pack = {}) {
   const bag = { ...pack };   // what the team carries
   let lead = 0, day = 1, nights = DEEP_NIGHTS, stop = null, see = new Set(), vis = new Set(), trail = [], used = [], warned = false, prev = null, retreat = false, empty = false;
   const lantern = [0, 0, 0], told = new Set();
+  // a smaller team draws fewer patrols, floor by floor (Gid, 29 Nov 2026): solo 1, 2, 2; two 2, 2, 3; three as built (2, 3, 3)
+  M.floors.forEach((F, f) => { const cap = (DEEP_PATROLS[team.length] || DEEP_PATROLS[3])[f]; if (F.pats.length > cap) F.pats.length = cap; });
   for (const F of M.floors) for (const p of F.pats) p.room = F.room[dgI(F, p.x, p.y)];
   const at = { f: 0, room: M.floors[0].upRoom, x: M.floors[0].up[0], y: M.floors[0].up[1] }, Fl = () => M.floors[at.f];
   const name = m => displayName(m.s), setLead = i => { lead = i; deepLead(T[i].s); }, leadOf = () => lead;
@@ -449,7 +453,7 @@ async function runDeep(reg, team, pack = {}) {
     const lost = [], tally = T.tally || { wild: 0, beat: [], bits: 0 };
     if (retreat) gotItems.forEach((k, j) => { if ((RELICS.includes(k) || TREASURES.includes(k) || j % 2 === 0) && PLAYER.bag[k] > 0) { PLAYER.bag[k]--; if (!PLAYER.bag[k]) delete PLAYER.bag[k]; lost.push(k); } });
     const left = retreat && (lost.length || tally.bits > 0); if (left) deepLeftBehind(reg, lost.slice(), tally.bits);
-    const pay = retreat ? 0 : tally.bits, n = tally.n || 0;
+    const pay = retreat ? 0 : Math.round(tally.bits * (DEEP_SHARE[T.length] || 1)), n = tally.n || 0;   // a smaller team takes a bigger share
     if (pay) PLAYER.bits += pay;
     const league = !pay ? '' : n ? ` You beat ${n} Snabit${n > 1 ? 's' : ''} down there and the League is paying you ${pay.toLocaleString()} bits for it.` : ` The League is paying you ${pay.toLocaleString()} bits for what you found.`;
     for (const k in bag) if (bag[k] > 0) addItem(k, bag[k]);   // what's left in the pack goes back in the bag
