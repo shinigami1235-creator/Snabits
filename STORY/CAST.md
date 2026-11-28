@@ -6,9 +6,8 @@ The design view of the cast, written 29 Nov 2026 with the game-cast skill. Names
 
 Gid answered all six on 29 Nov 2026 and they're built. What's left open:
 
-1. **Mr. Pell's name** is a proposal. Gid said yes to a League clerk who resents the ranch and hasn't seen the name.
-2. **Nora and Helena.** Nora's grade C and S lines don't mention Helena, since the web line saying she knew her is still a proposal.
-3. **Victor and the final threat** are still holes in WORLD.md.
+1. **Nora and Helena.** Nora's grade C and S lines don't mention Helena, since the web line saying she knew her is still a proposal.
+2. **Victor and the final threat** are still holes in WORLD.md.
 
 ## Jobs
 
@@ -22,7 +21,7 @@ Gid answered all six on 29 Nov 2026 and they're built. What's left open:
 | Science and secrets | Dr. Ines | reads the Pattern Stones and the Rift signal | |
 | Comic relief | nobody | | still open |
 | Someone to protect | Josie's ranch | | the loan makes it real |
-| Someone to resent | Mr. Pell (name proposed), the League's permit clerk | | built 29 Nov 2026: speaks on the pack screen where the permit is paid |
+| Someone to resent | Mr. Pell, the League's permit clerk | | built 29 Nov 2026: speaks on the pack screen where the permit is paid |
 | Minions | wild Snabits and patrols | | |
 | Mid bosses | guardians, lairs, Rook's team | | |
 | Final threat | Victor (proposed) and whatever is at the Rift's heart | | a hole in WORLD.md |

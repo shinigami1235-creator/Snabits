@@ -37,7 +37,7 @@ Light and warm on the ranch, with real weight in the story. Kids play it, so not
 | Dr. Ines | Runs the lab: fusion, rebirth, growth reads | To understand the Rift signal | Alive | `npcs.js`, `lab.js` |
 | Benji | Dr. Ines's assistant, keeps the Freezer | To run a growth reading on his own (Gid, 29 Nov 2026). Dr. Ines lets him from grade C and he does them all at S | Alive | `npcs.js`, `lab.js` |
 | Mira | Cup announcer | Keeps the Grand Ranch happy since it sponsors the cups, so she calls Rook like the favourite until the ranch reaches grade C (Gid, 29 Nov 2026) | Alive | `npcs.js`, `cupshow.js` |
-| Mr. Pell (name proposed) | The League's permit clerk | Thinks permits should go to the Grand Ranch's teams and not a ranch Josie's size, and comes round by grade S (Gid, 29 Nov 2026) | Alive | `npcs.js`, `deep-pack.js` |
+| Mr. Pell | The League's permit clerk | Thinks permits should go to the Grand Ranch's teams and not a ranch Josie's size, and comes round by grade S (Gid, 29 Nov 2026) | Alive | `npcs.js`, `deep-pack.js` |
 | Helena (Proposed) | Josie's mother, the League's lead explorer | To find where Snabits come from | Missing in the Rift for 15 years | her journal, `EX_PAGES` in `explore.js` |
 | Celia (Proposed) | Rook's mother, an explorer on Helena's team | | Missing in the Rift for 15 years | named in Helena's journal |
 | Victor (Proposed) | Rook's father, runs the Grand Ranch, sits on the League board | His wife back, whatever it takes | Alive | named in Helena's journal |

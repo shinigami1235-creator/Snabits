@@ -8,7 +8,7 @@ const NPC = {
   aide: { name: 'Benji', cm: 172, tag: '#7fe0d0' },
   rival: { name: 'Rook', cm: 170, tag: '#ffb04a' },
   mc: { name: 'Mira', cm: 172, tag: '#c08cff' },
-  clerk: { name: 'Mr. Pell', cm: 176, tag: '#9fb0d6' },   // the League permit clerk (proposed name, 29 Nov 2026)
+  clerk: { name: 'Mr. Pell', cm: 176, tag: '#9fb0d6' },   // the League permit clerk (Gid OK'd the name and portrait, 29 Nov 2026)
 };
 
 /* ---------- faces, shared ---------- */
