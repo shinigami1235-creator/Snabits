@@ -205,5 +205,5 @@ function obHome(m){
     <div class="ob-text"><div class="tip-who">Josie</div><p>Good pick. ${m.name} is ${/^[AEIOU]/.test(m.el1)?"an":"a"} ${m.el1} ${m.family}. Let's walk it up to the ranch.</p></div>
     <button class="big" id="ob-go">Go to the ranch</button></div>`;
   obShow(true); obScene("home");
-  document.getElementById("ob-go").onclick=()=>{ PLAYER.onboarded=true; ONB=null; obShow(false); openRanch(m); saveGame(); };
+  document.getElementById("ob-go").onclick=()=>{ PLAYER.onboarded=true; ONB=null; obShow(false); openRanch(m); saveGame(); askName(); };
 }

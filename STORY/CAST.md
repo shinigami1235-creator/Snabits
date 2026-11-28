@@ -4,12 +4,11 @@ The design view of the cast, written 29 Nov 2026 with the game-cast skill. Names
 
 ## Gaps
 
-1. **Personality does nothing anyone sees.** All eight personalities (Bold, Calm, Hasty, Careful, Cheerful, Gloomy, Proud, Timid) only change stat growth, 10% up on one stat and 10% down on another. No drill, fight, expedition or line reads them, and two Snabits with different personalities look and act the same. The trait check found none of the names read outside their own definition except Calm, which turns up only as a fight status of the same name. Proposed: one behaviour each, listed under Traits.
-2. **The player can't name their Snabit.** The game names it from the family and its titles, and there is no way to rename it. A name the player picks is the cheapest way to make them care about it. Proposed: a name field on the info page, kept through evolution and in the Hall of Fame.
-3. **Benji and Mira have no want.** Both do a job (the Freezer and the cup announcer) and post hunts on the notice board, but neither wants anything, so neither can change.
-4. **Nobody resents the player.** Rook is a rival and Victor wants the land, but nobody in town is put out by the ranch rising. The circle chart has an empty hostile-and-submissive corner.
-5. **Most web lines are unwritten.** Only Josie and Victor, Rook and his parents, and Walt and Helena have a relationship written down. Nora, Dr. Ines, Benji and Mira have none with anyone.
-6. **Only Walt and Rook change.** Josie, Nora, Dr. Ines, Benji and Mira act the same at grade E and grade S.
+Gid answered all six on 29 Nov 2026 and they're built. What's left open:
+
+1. **Mr. Pell's name** is a proposal. Gid said yes to a League clerk who resents the ranch and hasn't seen the name.
+2. **Nora and Helena.** Nora's grade C and S lines don't mention Helena, since the web line saying she knew her is still a proposal.
+3. **Victor and the final threat** are still holes in WORLD.md.
 
 ## Jobs
 
@@ -21,9 +20,9 @@ The design view of the cast, written 29 Nov 2026 with the game-cast skill. Names
 | Quest givers | Nora, Walt, Dr. Ines, Benji, Mira (notice board hunts) | each has a main job in town | |
 | Shopkeeper | Nora | buys relics | |
 | Science and secrets | Dr. Ines | reads the Pattern Stones and the Rift signal | |
-| Comic relief | nobody | | proposed: Benji, whose Freezer keeps going wrong |
+| Comic relief | nobody | | still open |
 | Someone to protect | Josie's ranch | | the loan makes it real |
-| Someone to resent | nobody in town | | proposed: a League clerk who processes the permits and doesn't think a small ranch should have them |
+| Someone to resent | Mr. Pell (name proposed), the League's permit clerk | | built 29 Nov 2026: speaks on the pack screen where the permit is paid |
 | Minions | wild Snabits and patrols | | |
 | Mid bosses | guardians, lairs, Rook's team | | |
 | Final threat | Victor (proposed) and whatever is at the Rift's heart | | a hole in WORLD.md |
@@ -34,24 +33,24 @@ The Snabits are generated units, so this covers the traits every Snabit can draw
 
 | Trait | What it is | Where it shows | Trait check result |
 |---|---|---|---|
-| Personality (8) | a stat growing 10% faster and another 10% slower | Dr. Ines's growth read, as a number | number only; changes no behaviour |
+| Personality (8) | a stat growing 10% faster and another 10% slower, plus one behaviour each (below) | duels, drills, praise and scolding, cups, expeditions and the ranch idle | changes behaviour since 29 Nov 2026 (`persOf` in monster.js, checked by tools/tests/audit/persona.py) |
 | Likes and dislikes | one meal, drill or fights it loves and one it hates | heart on the drill, its reaction, better or worse results | changes behaviour |
 | Loyalty | from care and praise | disobeys in fights below 40 | changes behaviour |
 | Raised style | spoiled, strict or balanced, from praise and scolding | the info page; Mega forms branch on it | changes behaviour |
 | Ability | one per family or element | in every fight, with the duel wording | changes behaviour |
 
-Proposed behaviours for each personality, so two Snabits read differently in a screenshot:
+Each personality's behaviour, built 29 Nov 2026 after Gid picked the full list:
 
-| Personality | Proposed behaviour |
+| Personality | Behaviour |
 |---|---|
-| Bold | steps forward on its own in a duel when the player is slow to pick; walks in front on expeditions |
-| Calm | stress builds slower; sits more often in idle |
-| Hasty | moves first more often on the Speed gauge; walks fastest in the party |
-| Careful | senses traps a little more often on expeditions; hangs back in the party |
-| Cheerful | recovers loyalty faster after a scold; hops in idle |
-| Gloomy | sulks a week after a cup loss; the sad idle more often |
-| Proud | trains harder after praise and worse after a scold; stands still with its chin up |
-| Timid | slower to obey when loyalty is low; stays behind the others on expeditions |
+| Bold | steps forward on its own in a duel when the player takes more than 7 seconds to pick; walks out in front of the leader on expeditions |
+| Calm | stress from drills, trips, missions and expeditions is 20% lower; sits down more often in its idle |
+| Hasty | its Speed gauge fills 8% faster; the quickest walker in the party and runs laps in its idle |
+| Careful | 20% more likely to sense a trap, and it's the one who points it out; hangs back in the party |
+| Cheerful | a scolding costs it no stress or affection; hops about in its idle |
+| Gloomy | drills 15% worse the week after a cup loss and mopes more that week; the droopy idle |
+| Proud | the drill after praise gains 10% more and the drill after a scold 10% less; stands with its chin up (the new proud pose) |
+| Timid | ignores calls half as often again when loyalty is under 40; walks at the back of the party |
 
 ## Web
 
@@ -65,8 +64,9 @@ Proposed behaviours for each personality, so two Snabits read differently in a s
 | Walt | the player | the first ranch he's trusted with the Rift since | permit lines |
 | Dr. Ines | Walt | proposed: doesn't believe his story of the last trip, since the signal readings don't match it | none yet |
 | Nora | Josie | proposed: knew her mother and quietly keeps prices low for the ranch | none yet |
-| Benji | Dr. Ines | proposed: wants her to let him run a reading on his own | none yet |
-| Mira | Rook | proposed: calls Rook's matches like a favourite, since the Grand Ranch sponsors the cups | none yet |
+| Benji | Dr. Ines | wants her to let him run a reading on his own, and she does from grade C | `townTier()` |
+| Mira | Rook | calls Rook like the favourite since the Grand Ranch sponsors the cups, until the ranch reaches grade C | `townTier()` |
+| Mr. Pell | the ranch | thinks the permits belong to the Grand Ranch's teams, and admits he was wrong at grade S | `townTier()` |
 
 ## Status
 
@@ -84,9 +84,13 @@ Proposed behaviours for each personality, so two Snabits read differently in a s
 | Josie | worried about the loan | proposed: finds her mother's pages | proposed: decides what she wants from the Rift | her lines only |
 | Walt | a cheerful guide | the pages disagree with him | tells the truth about the last trip | his lines |
 | Rook | a rival | sent after the stones | the Legend Cup choice | his team and lines |
-| Nora, Dr. Ines, Benji, Mira | no change | no change | no change | nothing yet |
+| Nora | a friendly shopkeeper | says half the town talks about the ranch | has the ranch's cup photo behind her counter | her greeting |
+| Dr. Ines | runs every reading | notes the grade | says the League asks her how the ranch trains | her lab greeting |
+| Benji | wants to run a reading | runs readings with Dr. Ines checking | runs all of them | his Freezer line and who gives the reading |
+| Mira | calls Rook the favourite | calls a Rook match a toss-up | calls the player's Snabit the favourite | her match intros |
+| Mr. Pell | resents the ranch's permits | grudging | admits he was wrong | his line on the pack screen |
 | A Snabit | Bit | Byte | Mega, branching on how it was raised | its body, size and Mega form |
 
 ## Player character
 
-The player never appears on screen, so the Snabits carry the projection. The cheapest wins are a name the player picks (Gap 2), and faces that change with mood and HP, which the chibi Snabits already show in fights and on the ranch.
+The player never appears on screen, so the Snabits carry the projection. The player names each Snabit now (built 29 Nov 2026: Josie asks after a scan, a first hatch or a fusion, and the info page has Rename), and faces that change with mood and HP, which the chibi Snabits already show in fights and on the ranch.

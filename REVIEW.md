@@ -15,6 +15,12 @@ Written 29 Nov 2026 with the game-design-review skill. Gid gave no new complaint
 
 **Done 29 Nov 2026 (Gid picked it):** patrols per floor are now 1, 2, 2 for a solo trip, 2, 2, 3 for two and 2, 3, 3 for three (DEEP_PATROLS in deep.js), and the League pays 1.3 times for a solo trip and 1.15 times for two (DEEP_SHARE). Rerun of the team check with the new pay and patrols: sums 11.5, 12.8 and 14.1, and no team beats another on every trait.
 
+**Done 29 Nov 2026, the bits sink (Gid picked all four):** Nora's back room sells one treasure a week at its full price (5,000 to 10,000 bits), the barn has three new upgrades (Bookshelf 4,000, Fish tank 5,000, Feather quilt 6,000), every deep trip needs a League permit (500 bits at grade D up to 2,500 at S, plus 500 in the Rift), and fusion costs 3,000 bits and a growth reading 800.
+
+**Done 29 Nov 2026, Star shards (Gid picked smaller each time):** the first shard a Snabit uses gives +5 to every stat, the second +3, the third +2 and every one after +1. The count and the amber count are saved with the Snabit now (KEEP in game.js), since amber's limit of three used to reset on a reload.
+
+**Done 29 Nov 2026, personalities:** each one now changes what the Snabit does. The list is in STORY/CAST.md, and tools/tests/audit/persona.py checks every behaviour.
+
 **Leave alone:**
 - The duel family balance (41 to 56% for every family in the duel sim).
 - The hunt odds. A close scan's chance climbs from 30% to 50% to 70% after each wrong fight, which feels fair without making the clues pointless.

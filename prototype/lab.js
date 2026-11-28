@@ -10,7 +10,7 @@ function entryName(e){ const st=entryState(e); return st.stage&&st.stage!=="Bit"
 async function openFreezer(){
   const tk=visitTicket(); if(RS&&RS.id){ saveGame(); if(RS.visit!=="lab") await visitPlace("lab"); } if(visitStale(tk)) return;
   const list=PLAYER.roster;
-  npcPanel((RS?npcBox("aide",`I look after the Freezer. Snabits stored in it don't age and it holds up to ${freezerMax()}.`):`<div style="flex-basis:100%;font-size:13px">The Freezer holds up to ${freezerMax()} Snabits and they don't age while they're in it.</div>`)+`<div id="frz" style="flex-basis:100%;display:flex;flex-direction:column;gap:6px"></div><button class="rb" id="f-back">Back</button>`);
+  npcPanel((RS?npcBox("aide",[`I look after the Freezer. One day Dr. Ines is going to let me run a reading on my own.`,`Dr. Ines lets me run the growth readings now. She checks them twice but she hasn't changed one yet.`,`I do all the growth readings now. Dr. Ines says I'm better at them than she was.`][townTier()])+`<div class="full lab-info">Snabits in the Freezer don't age and it holds up to ${freezerMax()}.</div>`:`<div style="flex-basis:100%;font-size:13px">The Freezer holds up to ${freezerMax()} Snabits and they don't age while they're in it.</div>`)+`<div id="frz" style="flex-basis:100%;display:flex;flex-direction:column;gap:6px"></div><button class="rb" id="f-back">Back</button>`);
   const box=el("frz");
   if(!list.length) box.innerHTML="<div style='font-size:13px;opacity:.7'>The Freezer is empty. Scan a photo and tap Raise it.</div>";
   list.forEach(e=>{ const st=entryState(e), row=document.createElement("div");
@@ -64,7 +64,7 @@ function compat(e1,e2){
   if(e1.m.family===e2.m.family) match=0;
   return match;
 }
-async function openLab(line){
+async function openLab(line,who="doc"){
   const tk=visitTicket(); if(RS&&RS.id){ saveGame(); if(RS.visit!=="lab") await visitPlace("lab"); } if(visitStale(tk)) return;
   const R=PLAYER.roster;
   if(!LAB.a||!R.find(e=>e.id===LAB.a)) LAB.a=PLAYER.active;
@@ -75,21 +75,22 @@ async function openLab(line){
   const e1=R.find(e=>e.id===LAB.a), e2=R.find(e=>e.id===LAB.b);
   if(e1&&e2){ const m=compat(e1,e2), carry=Math.min(40,10+5*m);
     const fam=e1.m.family===e2.m.family?`${e1.m.family} 100%`:`${e1.m.family} 55%, ${e2.m.family} 30%, a hybrid 15%`;
-    info=npcBox("aide",ASSIST[m])+`<div class="full lab-info">The child will be ${fam} and it keeps about ${carry}% of the parents' training. Both parents are used up and it costs 500 bits.</div>`; }
+    info=npcBox("aide",ASSIST[m])+`<div class="full lab-info">The child will be ${fam} and it keeps about ${carry}% of the parents' training. Both parents are used up and it costs 3,000 bits.</div>`; }
   const st=RS&&RS.id?RS:null, elder=st&&st.used>=lifeWeeks()*0.7;
-  npcPanel(npcBox("doc",line||"Welcome to the lab. Put two Snabits on the pads and I can fuse them for 500 bits.")+`
+  npcPanel(npcBox(who,line||["Welcome to the lab. Put two Snabits on the pads and I can fuse them for 3,000 bits.","You're at grade C already. Put two on the pads whenever you're ready and I'll fuse them for 3,000 bits.","The League keeps asking me how your ranch trains them. Put two on the pads and I'll fuse them for 3,000 bits."][townTier()])+`
     <label class="fld">First parent<select id="l-a">${opt(LAB.a,LAB.b)}</select><small>Counts twice as much</small></label>
     <label class="fld">Second parent<select id="l-b"><option value="">Pick one</option>${opt(LAB.b,LAB.a)}</select></label>
     <label class="fld full">Catalyst<select id="l-c"><option value="">None</option>${cats.map(c=>`<option ${c===LAB.cat?"selected":""}>${c}</option>`).join("")}</select></label>
-    ${info}<button class="big full" id="l-fuse" ${e1&&e2?"":"disabled"}>Fuse · 500 bits</button>
-    ${st?`<button class="rb full" id="l-read" ${st.read?"disabled":""}>Growth reading for ${displayName(st)}<small>${st.read?"Already read":"300 bits. Dr. Ines reads how each stat grows"}</small></button>`:""}
+    ${info}<button class="big full" id="l-fuse" ${e1&&e2?"":"disabled"}>Fuse · 3,000 bits</button>
+    ${st?`<button class="rb full" id="l-read" ${st.read?"disabled":""}>Growth reading for ${displayName(st)}<small>${st.read?"Already read":"800 bits. Dr. Ines reads how each stat grows"}</small></button>`:""}
     <button class="rb full" id="l-reb" ${PLAYER.bag["Rebirth seed"]&&st?"":"disabled"}>Rebirth ${st?displayName(st):""}<small>${PLAYER.bag["Rebirth seed"]?"Uses the Rebirth seed":"Needs a Rebirth seed"}</small></button>
     ${RS?`<button class="rb" id="l-frz">Freezer<small>Benji looks after it</small></button><button class="rb" id="l-back">Leave the lab</button>`:`<button class="rb full" id="l-back">Back</button>`}`);
   el("l-a").onchange=e=>{LAB.a=e.target.value;openLab(line);}; el("l-b").onchange=e=>{LAB.b=e.target.value||null;openLab(line);}; el("l-c").onchange=e=>{LAB.cat=e.target.value||null;};
   el("l-fuse").onclick=()=>doFuse(e1,e2,LAB.cat);
-  const rd=el("l-read"); if(rd) rd.onclick=()=>{ if(!st) return; if(PLAYER.bits<300){ openLab("A reading is 300 bits. Come back when you have it."); return; }
-    PLAYER.bits-=300; st.read=true; syncRead(); saveGame();
-    openLab(`${displayName(st)}'s ${STATS[st.m.pers[1]]} grows fastest and its ${STATS[st.m.pers[2]]} slowest. It has ${st.m.pool.length} skills it can learn and its growth ranks are on its info page now.`); };
+  const rd=el("l-read"); if(rd) rd.onclick=()=>{ if(!st) return; if(PLAYER.bits<800){ openLab("A reading is 800 bits. Come back when you have it."); return; }
+    PLAYER.bits-=800; st.read=true; syncRead(); saveGame();
+    const tt=townTier();   // Benji wants to run a reading on his own: from grade C he gets to, and at S he does them all
+    openLab(`${tt===1?"Dr. Ines let me do this one on my own. ":""}${displayName(st)}'s ${STATS[st.m.pers[1]]} grows fastest and its ${STATS[st.m.pers[2]]} slowest. It has ${st.m.pool.length} skills it can learn and its growth ranks are on its info page now.`,tt?"aide":"doc"); };
   el("l-reb").onclick=()=>{ if(!elder){ openLab("It isn't old enough yet. Rebirth only takes on a Snabit that has started to slow down with age."); return; } rebirthPick(); };
   if(el("l-frz")) el("l-frz").onclick=openFreezer;
   el("l-back").onclick=()=>{ if(RS) menu("Out"); else openScope(); };
@@ -136,8 +137,8 @@ function fuseChild(e1,e2,cat,R){
   return {m,st,hybrid,carry:Math.round(carry*100),inherit};
 }
 async function doFuse(e1,e2,cat){
-  if(PLAYER.bits<500){ openLab("A fusion costs 500 bits and you don't have enough yet."); return; }
-  PLAYER.bits-=500; saveGame();
+  if(PLAYER.bits<3000){ openLab("A fusion costs 3,000 bits and you don't have enough yet."); return; }
+  PLAYER.bits-=3000; saveGame();
   const R=rng(hashStr(e1.id+e2.id+PLAYER.week));
   if(cat){ PLAYER.bag[cat]--; if(PLAYER.bag[cat]<=0) delete PLAYER.bag[cat]; }
   const child=fuseChild(e1,e2,cat,R);
@@ -147,7 +148,7 @@ async function doFuse(e1,e2,cat){
   PLAYER.roster=PLAYER.roster.filter(e=>e.id!==e1.id&&e.id!==e2.id);
   const e={id:"m"+(PLAYER.nextId++),m:child.m,st:child.st}; PLAYER.roster.push(e); PLAYER.fused=(PLAYER.fused||0)+1; PLAYER.active=e.id; RS=null; LAB={a:null,b:null,cat:null};
   saveGame();
-  panel(""); openRanch(); say(`It's a ${child.m.name}${child.hybrid?", a hybrid":""}${child.m.costume?` in the ${child.m.costume} costume`:""}. It keeps ${child.carry}% of its parents' training and knows ${child.st.skillsKnown.join(", ")}.`);
+  panel(""); openRanch(); askName(false,`It's a ${child.m.name}${child.hybrid?", a hybrid":""}${child.m.costume?` in the ${child.m.costume} costume`:""}. It keeps ${child.carry}% of its parents' training and knows ${child.st.skillsKnown.join(", ")}.`);
 }
 
 /* ---------- Rebirth ---------- */

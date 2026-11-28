@@ -183,7 +183,7 @@ async def main():
             C.ok(fz['n'] > 20 and not fz['bad'], f'fused children in a special family keep the family ability ({fz["n"]} children, wrong: {fz["bad"][:4]})')
             # fusion: a special with a costume wearer, through the lab
             ids = await pg.evaluate("()=>[PLAYER.roster.find(e=>e.m.family==='Eagle').id,PLAYER.roster.find(e=>e.m.costume==='Panda').id]")
-            await pg.evaluate("ids=>{ PLAYER.bits+=1000; LAB.a=ids[0]; LAB.b=ids[1]; menu('Out'); openLab(); }", ids); await pg.wait_for_timeout(1500); await settle(pg, label='lab')
+            await pg.evaluate("ids=>{ PLAYER.bits+=4000; LAB.a=ids[0]; LAB.b=ids[1]; menu('Out'); openLab(); }", ids); await pg.wait_for_timeout(1500); await settle(pg, label='lab')
             C.ok(await click(pg, '#l-fuse', 500), 'the lab offers the fusion'); ok = await settle(pg, max_s=60, label='fusion')
             ch = await pg.evaluate("()=>({n:PLAYER.roster.length,fam:RS.m.family,ability:RS.m.ability,name:RS.m.name,stats:RS.m.stats,skills:RS.equip,open:RS.open,special:!!(FAMILY[RS.m.family].special)})")
             C.ok(ok and ch['n'] == NR - 1 and ch['open'] and all(isinstance(v, (int, float)) for v in ch['stats']), f'the fusion makes a child on the ranch ({ch})')

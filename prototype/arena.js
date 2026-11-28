@@ -792,7 +792,7 @@ class Arena{
   // Tide's Undertow: while it's above half HP, the other one backs away from it a quarter slower
   undertow(p){ const o=this.p[1-p.i]; return o.f.ability==="Undertow"&&o.hp>o.maxhp/2; }
   inRange(m){ return m.range==="Any"||m.range===this.band(); }
-  speed(p){ const o=this.p[1-p.i]; return 12*(FAM_WALK[p.f.family]||1)*(p.f.ability==="Tailwind"?1.2:1)*(1+edge(this.eff(p,"spd"),this.eff(o,"spd"),0.6,-0.35,0.45))*(p.slow>0?0.5:1)*(this.has(p,"Soak")?0.85:1); }
+  speed(p){ const o=this.p[1-p.i]; return 12*(FAM_WALK[p.f.family]||1)*(p.f.ability==="Tailwind"?1.2:1)*(p.f.pers==="Hasty"?1.08:1)*(1+edge(this.eff(p,"spd"),this.eff(o,"spd"),0.6,-0.35,0.45))*(p.slow>0?0.5:1)*(this.has(p,"Soak")?0.85:1); }
   /* the chance a move lands right now: its accuracy, a little more with focus held, Insight against the target's Speed,
      less if the target is on the move or phased out, less again when blinded, and more against a target that can't get away */
   hitChance(p,m){ const o=this.p[1-p.i]; if(m.sure||p.buff.foresight&&m.cast) return 1;

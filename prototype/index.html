@@ -232,7 +232,7 @@ function render(full){
       </div>`;
     paintMon(document.getElementById("bit"),m,{stage:"Bit"});
     if(window.PRACTICE){ const a=card.querySelector(".sheet-actions"); if(a){ a.innerHTML=`<button class="big" id="practicebtn">Practice with it</button>`; document.getElementById("practicebtn").onclick=()=>atFromScan(m); } return m; }
-    lastMon=m; const fb=document.getElementById("fightbtn"); if(fb) fb.onclick=()=>openBattle(lastMon); const rb=document.getElementById("raisebtn"); if(rb) rb.onclick=()=>openRanch(lastMon);
+    lastMon=m; const fb=document.getElementById("fightbtn"); if(fb) fb.onclick=()=>openBattle(lastMon); const rb=document.getElementById("raisebtn"); if(rb) rb.onclick=()=>{ const n=PLAYER?PLAYER.roster.length:0; openRanch(lastMon); if(RS&&PLAYER.roster.length>n) askName(); };
     if(typeof obSheet==="function") obSheet(m);
     return m;
   }catch(e){fail(e);}

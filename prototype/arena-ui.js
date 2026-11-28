@@ -250,6 +250,9 @@ function atLoop(now){
   if(ar.turn&&AT.turn){ const t=AT.te-AT.turn.t0, run=f=>{ flush(); f(); flush(); };
     if(!ar.turn.done&&t>=AT.turn.C) run(()=>ar.land());
     if(ar.turn&&t>=AT.turn.D){ run(()=>ar.endTurn()); AT.turn=null; } }
+  // a Bold Snabit steps forward on its own when you take more than 7 seconds to pick (Gid, 29 Nov 2026)
+  if(ar.duel&&!ar.over&&ar.needs(0)&&ar.p[0].ai==="human"&&ar.p[0].f.pers==="Bold"&&!(AT.opts&&(AT.opts.net||AT.opts.mode==="auto"))){ AT.bold=(AT.bold||0)+real;
+    if(AT.bold>7&&ar.choose(0,{k:"fwd"})){ AT.bold=0; ar.ev.push({t:"bold",i:0}); flush(); } } else AT.bold=0;
   while(AT.acc>=AR.DT&&!ar.over&&!ar.turn){ AT.acc-=AR.DT; ar.step(); flush(); }
   if(ar.over) for(const i of [0,1]) if(ar.winner===1-i&&AT.side[i].ko==null){ AT.side[i].ko=AT.te; if(typeof atCheer==="function") atCheer(2400); if(typeof atSfx==="function") atSfx("ko"); }
   atHud(); atRows(); atDraw(now,frozen?0:step*1000);

@@ -210,6 +210,18 @@ function openRanch(m){
   if(!RLOOP){RLOOP=true;requestAnimationFrame(rLoop);}
   if(!RIDLE) RIDLE=setInterval(()=>{ idleTick(); if(RS&&RS.away) checkReturn(); },700);
 }
+/* naming (Gid, 29 Nov 2026): Josie asks right after a scan, a first hatch or a fusion, and the info page can change it later.
+   The name sticks through evolution, a second element and the Hall of Fame */
+function askName(again,lead=""){
+  const s=RS; if(!s) return; say(again?"What should we call it now?":(lead?lead+" ":"")+"It needs a name. What are we calling it?");
+  panel(`<div class="full sec">${again?"Its new name":"What's its name?"}</div><input id="r-nm" class="full" maxlength="14" autocomplete="off" spellcheck="false" value="${s.m.name.replace(/"/g,"&quot;")}" style="font:700 18px var(--pix);padding:8px 12px;border-radius:10px;border:2px solid var(--line)">
+    <button class="rb" id="r-nm-ok">Call it that</button><button class="rb" id="r-nm-x">${again?"Keep it":"Keep "+s.m.name}</button>`);
+  const box=el("r-nm"); box.focus(); box.select();
+  const done=keep=>{ const v=box.value.replace(/[<>&"\\]/g,"").replace(/\s+/g," ").trim().slice(0,14);
+    if(!keep&&v&&v!==s.m.name){ s.m.name=v; s.m.nick=v; } panel(""); menu(s.away?"Out":undefined); drawUI(); saveGame();
+    say(keep?"":`${s.m.name} it is.`); };
+  el("r-nm-ok").onclick=()=>done(false); el("r-nm-x").onclick=()=>done(true); box.onkeydown=e=>{ if(e.key==="Enter") done(false); };
+}
 function closeRanch(){ saveGame(); el("ranch").style.display="none"; if(RS){RS.open=false;} }
 
 function injectRanch(){
@@ -352,7 +364,7 @@ function menu(which){
       HEAVY.map((h,k)=>`<button class="rb" data-d="${6+k}" ${noTrain||noHeavy?"disabled":""}>${h[0]}<small class="fx"><span>${STATS[h[1]]} ↑</span><span>${STATS[h[2]]} +</span><span>${STATS[h[3]]} −2</span></small></button>`).join(""));
     el("r-panel").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>runDrill(+b.dataset.d));
   }
-  if(which==="Rest"){ panel(`<button class="rb" id="r-rest">Rest this week<small>Fatigue −${has("Better hut")?65:55}, stress −25. Uses the week.</small></button><div style="flex-basis:100%;font-size:12px;opacity:.7">${condition()}</div>`); el("r-rest").onclick=runRest; }
+  if(which==="Rest"){ panel(`<button class="rb" id="r-rest">Rest this week<small>Fatigue −${(has("Better hut")?65:55)+(has("Feather quilt")?5:0)}, stress −${has("Feather quilt")?30:25}. Uses the week.</small></button><div style="flex-basis:100%;font-size:12px;opacity:.7">${condition()}</div>`); el("r-rest").onclick=runRest; }
   if(which==="Feed"){
     const fed=fedToday(s), snacked=s.snackWeek===PLAYER.week;
     panel(`<div class="full sec">Today's meal${fed?"<small>Fed today</small>":"<small>1 a day</small>"}</div>`+MEALS.map((ml,i)=>`<button class="rb" data-ml="${i}" ${fed||PLAYER.bits<ml[1]?"disabled":""}>${ml[0]}${s.known[i]==="like"?" ♥":s.known[i]==="dis"?" ✕":""}<small>${ml[1]} bits · ${itemDesc(ml[0])}</small></button>`).join("")+
@@ -620,15 +632,16 @@ async function runDrill(i){
     if(res==="slack") await SLACK(i); else await (heavy?HEAVY_FN[i-6]:SCENE_FN[i])(res);
     if(place){ s.props=[]; s.upside=false; s.parted=false; if(s.waterY==null) s.jy=0; } else { s.bg=null; s.x=150; s.props=s.props.filter(p=>p.k==="bowl"); s.upside=false; s.parted=false; s.jy=0; }
     const age=ageMult(s), vet=age<0.5, base=FAMILY[s.m.family].base;
-    const rp=k=>RANK_PTS[rankOf(base[k])], mult=(res==="great"?2:res==="slack"?0.5:1)*(s.sick||s.injured?0.7:1);   // a cold or a hurt cuts drill gains by 30% and locks nothing
+    const rp=k=>RANK_PTS[rankOf(base[k])], mult=(res==="great"?2:res==="slack"?0.5:1)*(s.sick||s.injured?0.7:1)*(s.proudNext>0?1.1:s.proudNext<0?0.9:1)*(s.sulkWk===PLAYER.week?0.85:1);   // a cold or a hurt cuts drill gains by 30% and locks nothing. A Proud one does 10% better after praise and 10% worse after a scold, and a Gloomy one 15% worse the week after a cup loss
+    const sulking=s.sulkWk===PLAYER.week; s.proudNext=0;
     const gains={};
     if(res==="fail") gains[main]=1;
-    else { gains[main]=Math.max(vet?0:1,Math.round(rp(main)*(heavy?1.5:1)*mult*age*(1+0.15*(!heavy&&typeof placeLv==="function"?placeLv(DRILL_PLACE[i]):0)))); if(heavy) gains[H[2]]=Math.max(vet?0:1,Math.round(rp(H[2])/2*mult*age)); }
+    else { gains[main]=Math.max(vet?0:1,Math.round(rp(main)*(heavy?1.5:1)*mult*age*(1+0.15*(!heavy&&typeof placeLv==="function"?placeLv(DRILL_PLACE[i]):0))*((i===3||i===4)&&has("Bookshelf")?1.05:1))); if(heavy) gains[H[2]]=Math.max(vet?0:1,Math.round(rp(H[2])/2*mult*age)); }
     if(heavy) gains[H[3]]=(gains[H[3]]||0)-2;
     const shp=shapeOf(s.weight)[0], fm=shp==="Thin"?1.25:shp==="Chubby"?1.25:shp==="Heavy"?1.5:1, sm=shp==="Thin"?1.5:shp==="Slim"?1.25:shp==="Chubby"?0.75:shp==="Heavy"?0.5:1, hv=heavy?2:1;
     // one rest clears a month of 2 heavy drills and 1 light drill: heavy 20 fatigue and 10 stress, light 10 and 5, less on a great or a slack
     const baseF=heavy?(res==="great"?14:res==="slack"?8:20):(res==="great"?6:res==="slack"?4:10), baseS=heavy?(res==="great"?7:res==="slack"?4:10):(res==="great"?3:res==="slack"?2:5);
-    s.fatigue+=Math.round(baseF*fm*tireMul(s)); s.stress+=Math.round(baseS*sm*(s.variant==="Pampered"?0.75:1)); s.weight-=hv;
+    s.fatigue+=Math.round(baseF*fm*tireMul(s)); s.stress+=Math.round(baseS*sm*(s.variant==="Pampered"?0.75:1)*calmK(s)); s.weight-=hv;
     const tz=taste("drill",heavy?H[1]:i), tFirst=tz?tasteFound(tz):false;   // a heavy drill counts as its stat's drill
     if(tz==="like"){ s.stress-=4; s.spoil+=2; spark(s.x,headY()-4,"heart",3); } if(tz==="dis"){ s.stress+=8; s.spoil-=2; spark(s.x,headY()-6,"q"); }
     const tLine=!tz?"":tz==="like"?(tFirst?`It loves ${name}. I'll remember that.`:`${name} is its favourite.`):(tFirst?`It really doesn't like ${name}. I'll remember that.`:`It grumbled through ${name} again.`);
@@ -646,7 +659,7 @@ async function runDrill(i){
     if(Math.random()<hurtP){ s.injured=true; s.used+=2; s.pose="hurt"; spark(s.x,headY()-4,"star",4); say("It pushed too hard and got hurt."); await rwait(1200); s.pose="tired"; }
     await praiseOrScold(res);
     await dayFade("night",()=>{ if(place) backHome(); s.drillMus=false; });   // the morning tune comes in as the next day starts
-    await endWeek(1, tLine+" "+(s.injured?"It pushed too hard and got hurt. That's 2 weeks off its prime and it needs a rest or medicine.":{great:"That was its best yet.",success:"Solid work.",fail:"It'll get it next time.",slack:"It wandered off halfway. It's getting a bit spoiled."}[res]));
+    await endWeek(1, (sulking?"It's still sulking about the cup. ":"")+tLine+" "+(s.injured?"It pushed too hard and got hurt. That's 2 weeks off its prime and it needs a rest or medicine.":{great:"That was its best yet.",success:"Solid work.",fail:"It'll get it next time.",slack:"It wandered off halfway. It's getting a bit spoiled."}[res]));
   }); } finally { if(RS){ RS.drillMus=false; RS.drillDone=false; } }
 }
 /* How you react after a drill, the Monster Rancher 2 way: praise is for a great result, scolding is for when it ignored
@@ -664,11 +677,16 @@ function praiseOrScold(res){
     panel(`<div class="full sec">${R.q}</div><button class="rb" id="r-pr">${R.yes[0]}</button><button class="rb" id="r-sc">${R.no[0]}</button>`);
     el("r-skip").style.display="none";
     const go=async yes=>{ panel(""); const s=RS; s.skip=s.noScenes; el("r-skip").style.display="block";
-      const T=yes?R.yes:R.no; for(let k=1;k<T.length;k+=2) s[T[k]]+=T[k+1];
+      const T=yes?R.yes:R.no, P=persOf(s); for(let k=1;k<T.length;k+=2) s[T[k]]+=T[k+1];
+      if(P==="Proud"&&yes&&(res==="great"||res==="slack")) s.proudNext=res==="great"?1:-1;
+      if(P==="Cheerful"&&yes&&res==="slack"){ s.stress-=3; s.spoil+=2; }   // it bounces back from a scolding
       if(res==="slack") s.slackBonus=Math.max(-0.1,(s.slackBonus||0)+(yes?-0.05:0.05));
       try{
-        if(res==="great"&&yes){ s.pose="happy"; spark(s.x,headY()-4,"heart",3); await hop(10,300); say("It's beaming since it knows it did well."); }
+        if(res==="great"&&yes&&P==="Proud"){ s.pose="proud"; spark(s.x,headY()-4,"sparkle",4); say("It puffs its chest out. It wants to do that again."); }
+        else if(res==="great"&&yes){ s.pose="happy"; spark(s.x,headY()-4,"heart",3); await hop(10,300); say("It's beaming since it knows it did well."); }
         else if(res==="great"){ s.pose="sad"; say("It looks up at you, waiting for something."); }
+        else if(res==="slack"&&yes&&P==="Cheerful"){ s.pose="sad"; await rwait(500); s.pose="happy"; await hop(8,300); say("It hangs its head for a second and then it's bouncing around again."); }
+        else if(res==="slack"&&yes&&P==="Proud"){ s.pose="sad"; spark(s.x,headY()-6,"sweat",2); say("It turns its back on you. It didn't like that at all."); }
         else if(res==="slack"&&yes){ s.pose="sad"; spark(s.x,headY()-6,"sweat",2); say("It hangs its head. It'll think twice next time."); }
         else if(res==="slack"){ s.pose="happy"; say("It trots off, pleased with itself."); }
         else if(yes){ s.pose="happy"; spark(s.x,headY()-4,"heart",1); say("It perks up a little."); }
@@ -821,7 +839,7 @@ async function runRest(){
     if(smoothRanch()){ if(!s.room){ await walkTo(HUTX(),110); s.room="barn"; s.x=24; s.camJump=true; } await walkTo(202,60); s.pose="sleep"; s.lull=true; for(let k=0;k<4;k++){ spark(s.x+8,headY(),"z"); await rwait(550);} await dayFade("sleep"); s.lull=false; s.pose="happy"; await rwait(500); }
     else { await walkTo(HUTX(),40); s.hidden=true; s.lull=true; for(let k=0;k<4;k++){ spark(HUTX()+4,GROUND-34,"z"); await rwait(550);} await dayFade("sleep"); s.lull=false; s.hidden=false; s.pose="happy"; await rwait(500); }
     // a full week of rest clears a normal month of training, or a whole skill trip, and cures a cold or a hurt
-    s.fatigue-=has("Better hut")?65:55; s.stress-=25; s.weight+=1; const wasHurt=s.injured||s.sick; s.injured=false; s.sick=0; await endWeek(1,wasHurt?"The rest made it well again.":"It looks rested.");
+    s.fatigue-=(has("Better hut")?65:55)+(has("Feather quilt")?5:0); s.stress-=has("Feather quilt")?30:25; s.weight+=1; const wasHurt=s.injured||s.sick; s.injured=false; s.sick=0; await endWeek(1,wasHurt?"The rest made it well again.":"It looks rested.");
   },true);
 }
 async function runMeal(i){
@@ -929,7 +947,7 @@ async function evolveNow(){
   s.stage=to; if(typeof musJingle==="function") musJingle("evo");
   if(variant){ s.variant=variant.split(":")[0];
     if(variant.startsWith("Wanderer")){ const reg=REGIONS.concat([{n:"The Rift",el:"Void"}]).find(r=>r.n===variant.split(":")[1]); s.wanderEl=reg.el;
-      if(s.m.mono&&await askYesNo(`It roamed ${reg.n} so long it could take ${reg.el} as its second element. Should it?`,`Take ${reg.el}`,"Stay mono")){ s.m.el2=reg.el; s.m.mono=false; s.m.name=speciesName(s.m.family,s.m.el1,s.m.el2); } } }
+      if(s.m.mono&&await askYesNo(`It roamed ${reg.n} so long it could take ${reg.el} as its second element. Should it?`,`Take ${reg.el}`,"Stay mono")){ s.m.el2=reg.el; s.m.mono=false; s.m.name=s.m.nick||speciesName(s.m.family,s.m.el1,s.m.el2); } } }
   rebuildLook(s); const newP=s.P;
   for(let k=0;k<10;k++){ s.flash=99; s.P=k%2?newP:oldP; await rwait(Math.max(60,260-k*22)); }
   s.P=newP; s.flash=0; fixEquip(s); s.messSpots=s.messSpots.map(p=>({x:Math.min(39,p.x*(old.stage==="Bit"?2:1)),y:Math.min(39,p.y*(old.stage==="Bit"?2:1))}));
@@ -958,6 +976,7 @@ async function endWeek(weeks,line){
   for(const it of Object.values(s.worn||{})){ const tz=it&&taste("item",it); if(!tz) continue; s.stress+=tz==="like"?-3:4;
     if(tasteFound(tz)) notes.push(tz==="like"?`It keeps admiring its ${it}. It loves wearing that.`:`It keeps tugging at the ${it}. It doesn't like wearing it.`); }
   if(has("Potted plants")) s.stress-=2;
+  if(has("Fish tank")) s.stress-=3;
   const findP=(s.m.el1==="Wild"||s.m.el1==="Stone")?0.12:0.06;
   if(!s.sick&&Math.random()<findP){ const coins=Math.round(rnd(30,90)); PLAYER.bits+=coins; notes.push(`It dug up ${coins} bits in the yard.`); try{ s.pose="effort"; spark(s.x,GROUND-2,"dust",6); await rwait(500); spark(s.x,GROUND-10,"sparkle",5); }catch(e){} }
   // the week's events
@@ -1022,6 +1041,15 @@ function moodPose(){ const s=RS; if(!s||!smoothRanch()) return "idle";
   if(s.fatigue>=30||s.stress>=35||s.sick) return "droopy";
   if(s.fatigue<20&&s.stress<15) return rng(hashStr(s.id+"|great|"+PLAYER.week))()<0.4?"determined":"fresh";
   return "idle"; }
+/* the idles that give each personality away on the ranch (Gid, 29 Nov 2026): Calm sits, Cheerful hops about, Gloomy mopes,
+   Proud stands with its chin up and Hasty runs laps. Bold, Careful and Timid show on expeditions instead */
+const PERS_IDLE={
+  Calm: async(s,id)=>{ await walkTo(inBarn()?rnd(100,170):rnd(80,180),30,"walk",id); s.pose="sit"; await rwait(3400,id); },
+  Cheerful: async(s,id)=>{ s.pose="happy"; for(let k=0;k<3;k++){ await hop(12,340,id); await rwait(120,id); } await walkTo(clamp(s.x+rnd(-40,40),90,210),45,"walk",id); },
+  Gloomy: async(s,id)=>{ await walkTo(inBarn()?190:smoothRanch()?HUTX()+60:50,25,"walk",id); s.pose="droopy"; await rwait(3200,id); },
+  Proud: async(s,id)=>{ s.pose="proud"; await rwait(2800,id); },
+  Hasty: async(s,id)=>{ for(const tx of [clamp(s.x+60,90,215),clamp(s.x-60,90,215)]) await walkTo(tx,90,"run",id); },
+};
 async function idleTick(){
   const s=RS; if(!s||!s.open||s.busy||s.idling||s.rub||s.dead||s.away||s.visit) return;
   s.idling=true; const id=s.cur=++RACT;
@@ -1033,6 +1061,7 @@ async function idleTick(){
     else if(s.stress>45){ for(let k=0;k<2;k++){ await walkTo(clamp(s.x+40,95,215),55,"walk",id); await walkTo(clamp(s.x-40,95,215),55,"walk",id);} }
     else if(scared()&&!inBarn()){ s.behind=true; await walkTo(smoothRanch()?HUTX()+70:40,40,"walk",id); s.pose=moodPose(); await rwait(3000,id); }
     else if(spoiled()&&s.ptrX!=null&&performance.now()-s.ptrT<4000){ await walkTo(clamp(s.ptrX,90,220),60,"walk",id); s.pose="happy"; await rwait(600,id); }
+    else if(PERS_IDLE[persOf(s)]&&Math.random()<(s.sulkWk===PLAYER.week?0.6:0.3)) await PERS_IDLE[persOf(s)](s,id);
     else if(inBarn()){ const r=Math.random();
       if(r<0.4){ await walkTo(rnd(90,160),35,"walk",id); s.pose=moodPose(); await rwait(rnd(1500,3000),id); }
       else if(r<0.6){ await walkTo(118,35,"walk",id); s.pose="sit"; await rwait(2500,id); }
@@ -1086,6 +1115,7 @@ function poseOf(t){
     case "tired": o.by=1; o.ky=0.92; o.face="tired"; break;
     case "sad": o.by=1; o.ky=0.86; o.face="tired"; break;
     case "sit": o.by=1; o.ky=0.9; o.face=blink?"shut":"open"; break;
+    case "proud": o.by=-1; o.ky=1.04; o.face="shut"; break;   // chin up, eyes shut
     case "effort": o.ky=0.88; o.bx+=Math.floor(t/60)%2?1:-1; o.face="shut"; o.armL=o.armR=-1;
       if(Math.random()<0.04) spark(s.x+rnd(-10,10),headY()+4,elFx()); break;
     case "guard": o.ky=0.9; o.armL=o.armR=-1; o.face=blink?"shut":"open"; break;

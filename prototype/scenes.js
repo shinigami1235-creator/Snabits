@@ -416,6 +416,16 @@ function barnRoom(c, s, t, k, night) {
   if (up('Potted plants')) { for (const px of [52, 104]) { c.strokeStyle = '#6a4428'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(px - 4, F - 121); c.lineTo(px, F - 92); c.lineTo(px + 4, F - 121); c.stroke();
       SC.depth(c, () => { c.beginPath(); c.roundRect(px - 5, F - 94, 10, 7, [1, 1, 3, 3]); }, '#d9714a', 0.8, 0.3);
       c.fillStyle = '#4f9a45'; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(px - 6 + k * 3, F - 90 + (k % 2) * 6 + k, 1.8, 5, (k - 2) * 0.4, 0, 7); c.fill(); } } }
+  // a wall shelf of books over the stove corner, low enough to stay in view
+  if (up('Bookshelf')) { for (const sy of [F - 62, F - 47]) { c.fillStyle = '#8a5a36'; c.fillRect(97, sy, 26, 2.5); c.fillStyle = '#6a4428'; c.fillRect(99, sy + 2.5, 2, 3); c.fillRect(119, sy + 2.5, 2, 3); }
+    for (const [i, row] of [[0, F - 62], [1, F - 47]]) { let x = 99; for (const [w, h, col] of [[3, 11, '#c94a3a'], [4, 12, '#4a7fc9'], [3, 10, '#e8c35a'], [4, 12, '#5fa24a'], [3, 9, '#9a6ad8'], [3, 11, '#e09a5a']].slice(i * 2)) { c.fillStyle = col; c.fillRect(x, row - h, w, h); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x + 0.6, row - h + 2, w - 1.2, 1); x += w + 0.6; }
+      if (i === 1) { c.save(); c.translate(x + 2, row); c.rotate(-0.35); c.fillStyle = '#c94a3a'; c.fillRect(0, -10, 3, 10); c.restore(); } } }
+  // a fish tank on top of the toy shelf, with three little fish
+  if (up('Fish tank')) { const fx = 70, fy = F - 47;
+    c.fillStyle = 'rgba(150,210,240,.55)'; c.beginPath(); c.roundRect(fx - 17, fy - 16, 34, 16, 2); c.fill();
+    c.fillStyle = '#e8d9a8'; c.fillRect(fx - 17, fy - 3, 34, 3); c.fillStyle = '#5fa24a'; for (const px of [fx - 12, fx + 11]) { c.beginPath(); c.ellipse(px, fy - 7, 1.4, 5, 0.2, 0, 7); c.fill(); }
+    for (let k = 0; k < 3; k++) { const x = fx - 10 + ((t / 40 + k * 23) % 22), y = fy - 11 + k * 2.5 + Math.sin(t / 300 + k) * 1.2; c.fillStyle = ['#ff8a3d', '#ffd23f', '#ff7aa2'][k]; c.beginPath(); c.ellipse(x, y, 2.4, 1.3, 0, 0, 7); c.moveTo(x - 2, y); c.lineTo(x - 4, y - 1.4); c.lineTo(x - 4, y + 1.4); c.fill(); }
+    c.strokeStyle = '#8a5a36'; c.lineWidth = 1.4; c.beginPath(); c.roundRect(fx - 17, fy - 16, 34, 16, 2); c.stroke(); c.fillStyle = '#8a5a36'; c.fillRect(fx - 18, fy - 18, 36, 2.5); }
   // stove corner, once the Kitchen is built
   if (typeof has === 'function' && has('Kitchen')) { const kx = 110;
     SC.depth(c, () => { c.beginPath(); c.roundRect(kx - 11, F - 28, 22, 28, 2); }, '#d9dde4', 1.5, 0.3);
@@ -433,6 +443,10 @@ function barnRoom(c, s, t, k, night) {
   SC.depth(c, () => { c.beginPath(); c.ellipse(bx, F - 7, bw - 7, 6, 0, 0, 7); }, big ? '#9fc8f2' : '#f2b6c8', 1.5, 0.25);
   if (big) { c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = -3; i <= 3; i++) { c.beginPath(); c.arc(bx + i * 8, F - 7, 1.2, 0, 7); c.fill(); } }
   c.fillStyle = '#fff6f8'; c.beginPath(); c.ellipse(bx - bw + 10, F - 10, 8, 4, -0.2, 0, 7); c.fill();
+  // the feather quilt: a patchwork quilt and two plump pillows
+  if (up('Feather quilt')) { c.save(); c.beginPath(); c.ellipse(bx + 4, F - 8, bw - 9, 6.5, 0, 0, 7); c.clip();
+    const cols = ['#f2b04a', '#e9707a', '#7fc4a0', '#9fc8f2']; for (let i = -6; i <= 6; i++) for (let j = 0; j < 2; j++) { c.fillStyle = cols[(i + j * 3 + 12) % 4]; c.fillRect(bx + i * 6, F - 14 + j * 6, 6, 6); }
+    c.restore(); for (const [dx, r] of [[-bw + 9, -0.25], [-bw + 19, 0.15]]) SC.depth(c, () => { c.beginPath(); c.ellipse(bx + dx, F - 12, 7, 4, r, 0, 7); }, '#fffaf0', 1, 0.25); }
   // lamp on the wall
   const lx = 166; c.fillStyle = '#6a4428'; c.fillRect(lx - 1, F - 86, 2, 8); c.fillStyle = '#ffe3a3'; c.beginPath(); c.moveTo(lx - 6, F - 78); c.lineTo(lx + 6, F - 78); c.lineTo(lx + 4, F - 86); c.lineTo(lx - 4, F - 86); c.closePath(); c.fill();
   if (night) { c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = 'rgba(16,20,60,.36)'; c.fillRect(0, 0, cv.width, cv.height);

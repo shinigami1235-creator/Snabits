@@ -8,6 +8,7 @@ const NPC = {
   aide: { name: 'Benji', cm: 172, tag: '#7fe0d0' },
   rival: { name: 'Rook', cm: 170, tag: '#ffb04a' },
   mc: { name: 'Mira', cm: 172, tag: '#c08cff' },
+  clerk: { name: 'Mr. Pell', cm: 176, tag: '#9fb0d6' },   // the League permit clerk (proposed name, 29 Nov 2026)
 };
 
 /* ---------- faces, shared ---------- */
@@ -159,10 +160,35 @@ function miraHead(x, face = 'talk') {
     x.fillStyle = '#fff'; x.fillRect(-7, 18, 14, 3); }
   else npcMouth(x, face, '#8a3a3a', 22);
 }
-const NPC_HEAD = { guide: kikoHead, shop: nenaHead, doc: inesHead, aide: benjiHead, rival: rookHead, mc: miraHead };
+/* ---------- Mr. Pell, the League's permit clerk: combed-over hair going grey, half-moon glasses, a mouth that doesn't smile much ---------- */
+function pellHead(x, face = 'talk') {
+  const skin = '#e6b58c', hair = '#4a3b33', grey = '#b3aca6', ink = '#2a1e2e';
+  SC.depth(x, () => { x.beginPath(); x.ellipse(-27, 10, 5, 7, 0, 0, 7); x.ellipse(27, 10, 5, 7, 0, 0, 7); }, skin, 2, 0.28);
+  SC.depth(x, () => { x.beginPath(); x.ellipse(0, 7, 26, 30, 0, 0, 7); }, skin, 2.5, 0.22);
+  // neat hair parted on the left and combed flat across, grey at the sides
+  x.fillStyle = hair; x.beginPath(); x.moveTo(-28, 6); x.bezierCurveTo(-32, -30, -8, -38, 6, -37); x.bezierCurveTo(24, -36, 33, -22, 28, 4);
+  x.quadraticCurveTo(24, -10, 8, -15); x.quadraticCurveTo(-8, -18, -16, -14); x.quadraticCurveTo(-24, -8, -26, 8); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-12, -35); x.quadraticCurveTo(-14, -26, -16, -15); x.stroke();
+  x.fillStyle = grey; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 26.5, -1, 3.2, 8, s * 0.15, 0, 7); x.fill(); }
+  npcEyes(x, face, { ex: 11, ey: 8, rx: 4.3, ry: 5.6 });
+  // brows pulled down at the middle unless he's surprised
+  x.strokeStyle = hair; x.lineWidth = 2.4; x.lineCap = 'round';
+  for (const s of [-1, 1]) { x.beginPath(); if (face === 'surprised') { x.moveTo(s * 16, -6); x.lineTo(s * 6, -7); } else { x.moveTo(s * 16, -4); x.lineTo(s * 6, -1); } x.stroke(); }
+  npcBlush(x, 20, 18, 0.18);
+  // a tight line of a mouth, a small one when he talks
+  x.strokeStyle = '#8a3a3a'; x.fillStyle = '#8a3a3a'; x.lineWidth = 2.2;
+  if (face === 'talk') { x.beginPath(); x.ellipse(0, 25, 3.4, 2.4, 0, 0, 7); x.fill(); }
+  else if (face === 'happy') { x.beginPath(); x.moveTo(-5, 24); x.quadraticCurveTo(0, 26.5, 5, 24); x.stroke(); }
+  else { x.beginPath(); x.moveTo(-5, 25); x.lineTo(5, 25); x.stroke(); }
+  // half-moon glasses low on his nose
+  x.strokeStyle = '#6b5a44'; x.lineWidth = 2; x.fillStyle = 'rgba(200,230,255,.25)';
+  for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 11 - 7.5, 12); x.lineTo(s * 11 + 7.5, 12); x.arc(s * 11, 12, 7.5, 0, Math.PI); x.closePath(); x.fill(); x.stroke(); }
+  x.beginPath(); x.moveTo(-3.5, 12.5); x.quadraticCurveTo(0, 10.5, 3.5, 12.5); x.stroke();
+}
+const NPC_HEAD = { guide: kikoHead, shop: nenaHead, doc: inesHead, aide: benjiHead, rival: rookHead, mc: miraHead, clerk: pellHead };
 
 /* ---------- portraits for the speech box: head and shoulders on a coloured square ---------- */
-const NPC_BG = { guide: ['#d9ecc4', '#a9cf8a'], shop: ['#fbe0c8', '#e8b98a'], doc: ['#e2dcf6', '#b9b2d8'], aide: ['#d4f0ec', '#9fd2c9'], rival: ['#ffe2bf', '#f2b878'], mc: ['#ece0ff', '#b99be6'] };
+const NPC_BG = { guide: ['#d9ecc4', '#a9cf8a'], shop: ['#fbe0c8', '#e8b98a'], doc: ['#e2dcf6', '#b9b2d8'], aide: ['#d4f0ec', '#9fd2c9'], rival: ['#ffe2bf', '#f2b878'], mc: ['#ece0ff', '#b99be6'], clerk: ['#e3e7f0', '#b4bccd'] };
 function npcShoulders(x, who) {
   if (who === 'guide') { x.fillStyle = '#c98a55'; x.fillRect(-7, 24, 14, 14);
     SC.depth(x, () => { x.beginPath(); x.roundRect(-30, 34, 60, 60, 14); }, '#efe6cf', 3, 0.25);
@@ -184,6 +210,13 @@ function npcShoulders(x, who) {
     x.fillStyle = '#d6453a'; x.beginPath(); x.moveTo(0, 38); x.lineTo(-9, 33); x.lineTo(-9, 43); x.closePath(); x.moveTo(0, 38); x.lineTo(9, 33); x.lineTo(9, 43); x.closePath(); x.fill();
     x.fillStyle = '#2a2a33'; x.beginPath(); x.roundRect(17, 40, 7, 30, 3); x.fill(); SC.depth(x, () => { x.beginPath(); x.arc(20.5, 36, 8, 0, 7); }, '#c9ced8', 1.5, 0.3);   // the microphone
     x.fillStyle = 'rgba(0,0,0,.2)'; for (let k = -1; k <= 1; k++) x.fillRect(14 + 6.5 + k * 3, 30, 1, 12); return; }
+  if (who === 'clerk') { x.fillStyle = '#d6a47a'; x.fillRect(-7, 24, 14, 14);   // a grey League jacket, shirt and tie, the League badge and a pen in the pocket
+    SC.depth(x, () => { x.beginPath(); x.roundRect(-31, 34, 62, 60, 13); }, '#646b7a', 3, 0.28);
+    x.fillStyle = '#f4f6f8'; x.beginPath(); x.moveTo(-10, 34); x.lineTo(0, 62); x.lineTo(10, 34); x.closePath(); x.fill();
+    x.fillStyle = '#2f3a66'; x.beginPath(); x.moveTo(-3, 36); x.lineTo(3, 36); x.lineTo(4.5, 58); x.lineTo(0, 63); x.lineTo(-4.5, 58); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-10, 34); x.lineTo(-17, 70); x.moveTo(10, 34); x.lineTo(17, 70); x.stroke();
+    SC.depth(x, () => { x.beginPath(); x.arc(-19, 54, 5, 0, 7); }, '#e8c35a', 1.2, 0.3); x.fillStyle = '#2f3a66'; x.beginPath(); x.arc(-19, 54, 2.2, 0, 7); x.fill();
+    x.fillStyle = '#2a2a33'; x.beginPath(); x.roundRect(17, 46, 3, 13, 1); x.fill(); x.fillStyle = '#c9ced8'; x.fillRect(16.5, 46, 4, 3); return; }
   if (who === 'rival') { x.fillStyle = '#d9a274'; x.fillRect(-7, 24, 14, 14);
     SC.depth(x, () => { x.beginPath(); x.roundRect(-32, 34, 64, 60, 14); }, '#2f3a66', 3, 0.28);
     x.fillStyle = '#f4f6f8'; x.beginPath(); x.moveTo(-9, 34); x.lineTo(0, 60); x.lineTo(9, 34); x.closePath(); x.fill();
