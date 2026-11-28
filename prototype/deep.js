@@ -290,7 +290,7 @@ async function runDeep(reg, team, pack = {}) {
       delete F.feat[i]; const d = F.feat[dgI(F, ...F.down)]; if (d) d.locked = false; rsfx('creak'); RS.shake = 4; deepGather(T, lead, RS.x, 30, 'happy'); RS.pose = 'happy';
       K(`${who} pulls the lever and something heavy grinds open far away.`); await rwait(1600); deepCrewOff(T); RS.pose = 'idle'; return; }
     if (n.k === 'relic') { delete F.feat[i]; const r = rng(hashStr('relic|' + reg.n + '|' + n.id + '|' + exSeason())), item = RELICS[Math.floor(r() * RELICS.length)], a = /^[AEIOU]/.test(item) ? 'an' : 'a';
-      const rp = RS.props.find(p => p.k === 'relic'); if (rp) { deepCrew(T, lead, [rp.x + 26, rp.x + 48]); await walkTo(rp.x - 16, 60, 'walk'); unprop(rp); }
+      const rp = RS.props.find(p => p.k === 'relic'); if (rp) { await walkTo(rp.x - 16, 60, 'walk'); unprop(rp); }
       addItem(item); found.push(`${a} ${item}`); gotItems.push(item); RS.pose = 'happy'; deepCrew(T, lead, [], 'happy'); setTimeout(() => deepCrewOff(T), 1600);
       let more = ''; if (r() < 0.4) { const t = deepTreasure(r), a2 = /^[AEIOU]/.test(t) ? 'an' : 'a'; addItem(t); found.push(`${a2} ${t}`); gotItems.push(t); more = ` There's ${a2} ${t} next to it.`; }
       K(`${nm} found ${a} ${item} on the floor.${more}`); await rwait(1800); return; }
