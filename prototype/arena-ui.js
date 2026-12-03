@@ -140,7 +140,7 @@ function atBegin(A,B,opts){
   document.getElementById("at-up").onclick=()=>cyc(-1); document.getElementById("at-dn").onclick=()=>cyc(1);
   if(!DUEL) document.getElementById("at-atk").onclick=()=>{ const b=ar.band(), m=AT.lists[b][AT.idx[b]]; if(!m) return;
     if(!ar.start(ar.p[0],m)){ const k=document.getElementById("at-atk"); k.classList.remove("no"); void k.offsetWidth; k.classList.add("no"); } };
-  if(DUEL) atDuelControls(ar,moves);
+  if(DUEL) atDuelControls(ar);
   atRows(); atSize();
   // Auto plays it for you on your Snabit's habits; Skip runs it at four times the speed
   if(auto){ atSetAuto(true);
@@ -150,18 +150,22 @@ function atBegin(A,B,opts){
 }
 /* turn-based duel controls (Gid, 28 Nov 2026): ◀ ▶ take one step, Wait rests for focus, Attack uses the move picked with ▲ ▼.
    Each pick is locked in until both sides have picked and the turn has played out */
-function atDuelControls(ar,moves){
+function atDuelControls(ar){
+  const moves=ar.p[0].f.moves;
   const hits=m=>m.dmg&&!m.swap?0:1; for(const b of AR.BANDS){ AT.lists[b]=moves.filter(m=>duUse(m).includes(b)).sort((x,y)=>hits(x)-hits(y)); AT.idx[b]=0; }
   const no=id=>{ const k=document.getElementById(id); k.classList.remove("no"); void k.offsetWidth; k.classList.add("no"); };
   const pick=(id,o)=>{ if(!ar.choose(0,o)) no(id); else if(AT.opts&&AT.opts.net&&typeof nSend==="function") nSend({t:"dpick",r:ar.round,o:{k:o.k,m:o.m&&o.m.name,j:o.j}}); };
-  // ◀ ▶ are left and right on screen, so which one steps forward depends on which side the opponent stands
-  document.getElementById("at-l").onclick=()=>pick("at-l",{k:ar.dirTo(ar.p[0])<0?"fwd":"back"});
-  document.getElementById("at-r").onclick=()=>pick("at-r",{k:ar.dirTo(ar.p[0])>0?"fwd":"back"});
+  // steps are taps on the floor: in front of your Snabit steps forward, behind it steps back. The left button is Guard
+  const gd=document.getElementById("at-l"); gd.className="btn"; gd.dataset.ic="Guard"; gd.innerHTML="<span>Guard</span>"; gd.style.fontSize="14px"; gd.setAttribute("aria-label","Guard"); gd.onclick=()=>pick("at-l",{k:"guard"});
+  const rt=document.getElementById("at-r"); rt.style.visibility="hidden";
+  const cv=document.getElementById("at-cv"); cv.onpointerdown=e=>{ if(!AT||!AT.inv||!ar.needs(0)||ar.turn) return; const r=cv.getBoundingClientRect(), pt=AT.inv.transformPoint(new DOMPoint((e.clientX-r.left)*AT.dpr,(e.clientY-r.top)*AT.dpr));
+    const me=AT.side[0].dx, foe=AT.side[1].dx, dir=Math.sign(foe-me)||1, off=(pt.x-me)*dir; if(Math.abs(off)<DU_TW*0.5) return; pick("at-cv",{k:off>0?"fwd":"back"}); };
+  AT.foeBest={}; for(const b of AR.BANDS){ const c=ar.p[1].f.moves.filter(m=>duUse(m).includes(b)&&m.dmg).sort((x,y)=>y.dmg*(y.hits||1)*y.acc-x.dmg*(x.hits||1)*x.acc); AT.foeBest[b]=c[0]||null; }
   const w=document.getElementById("at-dodge"); w.className="btn"; w.innerHTML="Wait"; w.setAttribute("aria-label","Wait"); w.style.fontSize="14px"; w.onclick=()=>pick("at-dodge",{k:"wait"});
   const sh=document.getElementById("at-shove"); if(!(AT.opts&&AT.opts.mode==="auto")){ if(ar.teams){ sh.className="btn"; sh.dataset.ic="Team"; sh.innerHTML="<span>Team</span>"; sh.style.fontSize="14px"; sh.onclick=()=>atBench(false); } else sh.style.display="none"; }
   document.getElementById("at-atk").onclick=()=>{ const b=ar.band(), m=AT.lists[b][AT.idx[b]]; if(!m) { no("at-atk"); return; } pick("at-atk",{k:"act",m}); };
-  const top=document.querySelector("#atest .htop"); if(top&&!document.getElementById("at-g0")) top.insertAdjacentHTML("beforeend",`<div class="dugauge"><span><i id="at-g0"></i></span><span><i id="at-g1"></i></span></div>`);
-  if(!document.getElementById("du-css")){ const st=document.createElement("style"); st.id="du-css"; st.textContent=`#atest .dugauge{display:flex;gap:6px;justify-content:center;margin-top:4px}#atest .dugauge span{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}#atest .dugauge i{display:block;height:100%;width:0;background:#ffc93c;transition:width .3s}#atest .dugauge span+span i{background:#ff7a7a}#atest .ctl3.dubusy .btn{opacity:.45}#at-bench{position:absolute;left:12px;right:12px;bottom:12px;z-index:30;background:rgba(20,16,30,.94);border-radius:16px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#at-bench .bq{grid-column:1/-1;color:#fff;font-weight:700;font-size:15px}#at-bench .btn{height:auto;padding:8px;display:flex;flex-direction:column;align-items:flex-start;font-size:14px}#at-bench small{opacity:.75;font-size:12px}`; document.head.appendChild(st); }
+  const top=document.querySelector("#atest .htop"); if(top&&!document.getElementById("at-g0")) top.insertAdjacentHTML("beforeend",`<div class="dugauge"><b id="at-gn0"></b><span><i id="at-g0"></i></span><span><i id="at-g1"></i></span><b id="at-gn1"></b></div><div class="dulast" id="at-last"></div>`);
+  if(!document.getElementById("du-css")){ const st=document.createElement("style"); st.id="du-css"; st.textContent=`#atest .dugauge{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px}#atest .dugauge b{font-size:11px;color:#fff;text-shadow:0 1px 2px #000;min-width:44px}#atest .dugauge b:first-child{text-align:right}#atest .dulast{white-space:nowrap;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;text-align:center;margin-top:2px;min-height:13px}#atest .dugauge span{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden}#atest .dugauge i{display:block;height:100%;width:0;background:#ffc93c;transition:width .3s}#atest .dugauge span+span i{background:#ff7a7a}#atest .ctl3.dubusy .btn{opacity:.45}#at-bench{position:absolute;left:12px;right:12px;bottom:12px;z-index:30;background:rgba(20,16,30,.94);border-radius:16px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#at-bench .bq{grid-column:1/-1;color:#fff;font-weight:700;font-size:15px}#at-bench .btn{height:auto;padding:8px;display:flex;flex-direction:column;align-items:flex-start;font-size:14px}#at-bench small{opacity:.75;font-size:12px}`; document.head.appendChild(st); }
 }
 /* team duel: the bench, as this turn's pick or forced after a knockout */
 function atBench(forced){
@@ -176,15 +180,33 @@ function atBench(forced){
 }
 function atSwapIn(e){
   const ar=AT.ar, T=AT.opts.team[e.i][e.j], S=AT.side[e.i]; S.spec=T.spec; S.shown="idle"; S.from="idle"; S.pose=null; S.anim=null; S.ko=null; S.hop={t0:AT.te,h:22};
-  if(e.i===0){ const order=["Close","Near","Mid","Far","Any"]; atDuelControls(ar,T.f.moves.slice().sort((a,b)=>order.indexOf(a.range)-order.indexOf(b.range)||a.cost-b.cost)); }
+  if(e.i===0) atDuelControls(ar);
   else { AT.foeBest={}; for(const b of AR.BANDS){ const c=T.f.moves.filter(m=>duUse(m).includes(b)&&m.dmg).sort((x,y)=>y.dmg*(y.hits||1)*y.acc-x.dmg*(x.hits||1)*x.acc); AT.foeBest[b]=c[0]||null; } }
   AT.special[e.i]=(()=>{ const t=T.f.moves.filter(m=>m.dmg>=70).sort((a,b)=>b.dmg-a.dmg)[0]; return t?t.name:null; })();
   AT.rowsHtml=null; if(typeof atSfx==="function") atSfx("step");
 }
+/* the duel floor (Gid, 4 Dec 2026): six squares, the reach of the selected move in yellow from where your Snabit stands,
+   the opponent's strongest move at this distance in faint red, arrows on the squares you can tap to step to, and the
+   square a foe stepped away from when a move falls short */
+const DU_TW=125, duTileX=u=>70+(u+0.5)*DU_TW;
+const duPickName=c=>c.k==="act"?c.m.name:{fwd:"stepped in",back:"stepped back",wait:"waited",guard:"guarded",swap:"swapped",none:"couldn't move"}[c.k]||"";
+function atTiles(c,FY,te){
+  const ar=AT.ar, me=ar.cell[0], foe=ar.cell[1], dir=Math.sign(foe-me)||1, pick=ar.needs(0)&&!ar.turn&&!ar.over, b=ar.band(), sel=pick&&AT.lists[b]?AT.lists[b][AT.idx[b]]:null, fb=pick?AT.foeBest[b]:null;
+  const y0=FY-4, h=34, sk=12;
+  for(let t=0;t<DU.CELLS;t++){ const x0=70+t*DU_TW+5, x1=x0+DU_TW-10; let fill="rgba(255,255,255,0.13)", line="rgba(255,255,255,0.45)";
+    if(sel&&sel.dmg&&Math.sign(t-me)===dir&&ar.lands(sel,Math.abs(t-me))){ fill="rgba(255,214,60,0.34)"; line="rgba(255,214,60,0.9)"; }
+    else if(fb&&Math.sign(t-foe)===-dir&&ar.lands(fb,Math.abs(t-foe))){ fill="rgba(255,80,80,0.2)"; line="rgba(255,110,110,0.55)"; }
+    c.fillStyle=fill; c.strokeStyle=line; c.lineWidth=2; c.beginPath(); c.moveTo(x0+sk,y0); c.lineTo(x1+sk,y0); c.lineTo(x1-sk,y0+h); c.lineTo(x0-sk,y0+h); c.closePath(); c.fill(); c.stroke();
+    // the squares you can tap to step to
+    if(pick&&(t===me+dir&&t!==foe||t===me-dir)){ const cx=(x0+x1)/2, cy=y0+h/2, a=t===me+dir?dir:-dir, k=0.6+0.4*Math.sin(te/260);
+      c.fillStyle=`rgba(255,255,255,${0.55*k+0.25})`; c.beginPath(); c.moveTo(cx+a*10,cy); c.lineTo(cx-a*6,cy-8); c.lineTo(cx-a*6,cy+8); c.closePath(); c.fill(); } }
+  const g=AT.ghost; if(g&&te-g.t0<1400){ const k=1-(te-g.t0)/1400, x=duTileX(g.cell); c.save(); c.globalAlpha=k; c.setLineDash([6,5]); c.strokeStyle="#fff"; c.lineWidth=2.5; c.strokeRect(x-DU_TW/2+8,y0-120,DU_TW-16,120+h);
+    c.setLineDash([]); c.fillStyle="#fff"; c.font="bold 17px system-ui"; c.textAlign="center"; c.fillText("Out of reach",x,y0-14); c.restore(); }
+}
 function duelOn(){ return typeof PLAYER==="undefined"||!PLAYER||PLAYER.turnFights!==false; }
 function atSize(){ const cv=document.getElementById("at-cv"), scr=cv.parentElement, W=scr.clientWidth||390;
   const pad=parseFloat(getComputedStyle(scr).paddingTop)||0, H=Math.round(Math.max(200,Math.min(1600,scr.clientHeight-pad-6))), dpr=Math.min(2,devicePixelRatio||1);
-  cv.style.height=H+"px"; cv.width=W*dpr; cv.height=H*dpr; AT.W=W; AT.H=H; AT.dpr=dpr; AT.WW=Math.round(W*1.6); AT.bg=null;
+  cv.style.height=H+"px"; cv.width=W*dpr; cv.height=H*dpr; AT.W=W; AT.H=H; AT.dpr=dpr; AT.WW=AT.ar&&AT.ar.duel?140+DU.CELLS*DU_TW:Math.round(W*1.6); AT.bg=null;
   // feet a little below the middle, so the fight sits in the centre of the screen with the clock in view.
   // the arena is drawn tall enough to fill the screen when the camera pulls all the way back
   const hb=document.getElementById("at-hbot"); AT.floorS=Math.round(Math.min(H-(hb?hb.offsetHeight:90)-22,H*(AT.opts&&AT.opts.deep?0.6:0.7))); AT.zMin=W/AT.WW; AT.HH=Math.ceil(H/AT.zMin); AT.FY=Math.round(AT.floorS/AT.zMin); }   // feet in the lower third, so the fighters fill the stage instead of standing on a field of empty sand
@@ -209,7 +231,7 @@ function atRows(){
   const fm=AT.foeBest[band]; document.getElementById("at-mv0").textContent=(AT.lists[band][AT.idx[band]]||{name:"Nothing in reach"}).name;
   document.getElementById("at-mv1").textContent=fm?fm.name:"Nothing in reach";
   const m=AT.lists[band][AT.idx[band]], atk=document.getElementById("at-atk");
-  document.getElementById("at-atk-n").textContent=m?m.name:"Nothing in reach"; document.getElementById("at-atk-c").textContent=m?`${ar.duel?duBands(m).join(" "):band} · ${ar.cost(p,m)} focus`:"";
+  document.getElementById("at-atk-n").textContent=m?m.name:"Nothing in reach"; document.getElementById("at-atk-c").textContent=m?`${ar.duel?(m.quick?"Quick · ":"")+(duBands(m).length===4?"Any range":duBands(m).join(" ")):band} · ${ar.cost(p,m)} focus`:"";
   atk.classList.toggle("poor",!!m&&p.focus<ar.cost(p,m)); atk.classList.toggle("wait",!!(ar.turn||p.cool>0));
 }
 const AT_ICON=(()=>{ const sv=b=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
@@ -314,6 +336,7 @@ function atEvent(e,now){
     AT.fx.push({i:1-e.i,t0:now+e.h*90,txt:String(e.dmg),crit:e.crit,size:{light:20,medium:23,heavy:28,special:36}[tier]}); if(e.crit&&e.h===0) AT.fx.push({i:1-e.i,t0:now,txt:"Critical!",crit:true,size:13,lift:30}); }
   if(e.t==="miss"){ const o=AT.side[1-e.i];
     if((e.why==="dodge"||e.why==="phase"||e.why==="parry")&&!o.dodgeAt&&!(o.react&&o.react.kind==="dodge")) atPlanDodge(e.i,te+150,S.anim?S.anim.kind:"bolt",e.why);
+    if(e.why==="out"&&AT.ar.duel&&AT.ar.prevCell){ AT.ghost={cell:AT.ar.prevCell[1-e.i],t0:te}; return; }
     AT.fx.push({i:1-e.i,t0:now,txt:{out:"Out of reach",block:"Blocked",parry:"Parried",dodge:"Dodged",phase:"Phased",resist:"Resisted"}[e.why]||"Miss",col:e.why==="resist"?"#c9cbd6":null}); }
   if(e.t==="slam"){ S.react={kind:"hit",t0:te,tier:"heavy"}; AT.trauma=Math.min(1,AT.trauma+0.5); AT.fx.push({i:e.i,t0:now,txt:`Wall ${e.dmg}`,crit:true});
     try{ sfx("heavy"); }catch(err){} }
@@ -686,7 +709,7 @@ function atDraw(now,dte){
   // glide between engine steps, then ease toward that so pushes and swaps slide instead of jumping
   // while a move plays the clock is stopped, so swaps and knockback show at once instead of waiting for the next step
   const shown=ar.p.map(p=>ar.turn||p.px==null?p.x:p.px+(p.x-p.px)*alpha);
-  ar.p.forEach((p,i)=>{ const S=AT.side[i], want=X(shown[i],shown[i]>shown[1-i]||shown[i]===shown[1-i]&&i===1);
+  ar.p.forEach((p,i)=>{ const S=AT.side[i], want=ar.duel?duTileX((shown[i]-DU.X0)/DU.S):X(shown[i],shown[i]>shown[1-i]||shown[i]===shown[1-i]&&i===1);
     const hop=S.hop&&te-S.hop.t0<520; S.x=S.x==null?want:S.x+(want-S.x)*(1-Math.exp(-dte/(hop?95:45))); });
   AT.side.forEach(S=>{ S.dx=S.x; });
   // the camera zooms with the gap, MR2 style: in close when they're face to face, pulled back to both walls when they're far apart
@@ -708,6 +731,7 @@ function atDraw(now,dte){
   c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
   if(tilt){ c.translate(W/2,AT.floorS); c.rotate(-tilt*(AT.side[cine.i].dir||1)); c.translate(-W/2,-AT.floorS); }
   c.translate(sx,AT.floorS+sy); c.translate(zc,0); c.scale(z/AT.zoom,z/AT.zoom); c.translate(-zc,0); c.scale(AT.zoom,AT.zoom); c.translate(-AT.cam,-FY); c.drawImage(AT.bg,0,0,WW,HH); if(typeof atCrowdDraw==="function") atCrowdDraw(c,te);
+  if(ar.duel){ AT.inv=c.getTransform().invertSelf(); atTiles(c,FY,te); }
   // a special's charge dims the arena and throws speed lines out from the attacker
   if(cine){ const fade=Math.min(1,ck/0.15)*(ck<0.86?1:Math.max(0,1-(ck-0.86)/0.14)), P=AT.lastPlaced&&AT.lastPlaced[cine.i];
     c.fillStyle=`rgba(10,8,22,${0.72*fade})`; c.fillRect(0,0,WW,HH);
@@ -863,7 +887,8 @@ function atHud(){
   document.getElementById("at-fb0").classList.toggle("ok",ar.p[0].focus>=mc&&ar.inRange(m));
   if(ar.duel&&AT.opts&&AT.opts.net&&typeof netDuelTick==="function") netDuelTick(ar);
   document.getElementById("at-clock").textContent=ar.duel?(AT.opts&&AT.opts.net&&ar.pick[0]&&ar.needs(1)?"Waiting":`Turn ${ar.round}`):Math.max(0,Math.ceil(AR.TIME-ar.t));
-  if(ar.duel){ for(const i of [0,1]){ const g=document.getElementById("at-g"+i); if(g) g.style.width=Math.min(100,ar.gauge[i])+"%"; }
+  if(ar.duel){ for(const i of [0,1]){ const g=document.getElementById("at-g"+i); if(g) g.style.width=Math.min(100,ar.gauge[i])+"%"; const n=document.getElementById("at-gn"+i); if(n) n.textContent=`${i?"Foe":"You"} ${ar.solo===i?"now":ar.extraIn(i)}`; }
+    const lp=document.getElementById("at-last"); if(lp) lp.textContent=ar.lastPick&&ar.lastPick[1]?`Foe last: ${duPickName(ar.lastPick[1])}`:"";
     const c=document.querySelector("#atest .ctl3"); if(c) c.classList.toggle("dubusy",!ar.needs(0)||!!ar.turn||!!(ar.need&&ar.need.length));
     if(ar.need&&ar.need.includes(0)&&!ar.turn&&!(AT.opts&&AT.opts.mode==="auto")&&!document.getElementById("at-bench")) atBench(true); }
   const sh=document.getElementById("at-shove"), can=arBand(g)==="Close"&&!(ar.p[0].shoveCool>0); if(!(AT.opts&&AT.opts.mode==="auto")&&!ar.duel) sh.classList.toggle("off",!can);

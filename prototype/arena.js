@@ -1009,6 +1009,7 @@ class Arena{
       if(p.f.ability==="Headlong"&&m.dash){ dmg*=1.2; if(h===0) this.ab(p,"Headlong",true); }   // Minotaur
       if(tg.f.ability==="Dragon Scale"&&(m.el==="Blaze"||m.el==="Frost")){ dmg*=0.8; if(h===0) this.ab(tg,"Dragon Scale",true); }   // Dragon
       if(bite) dmg*=0.6;
+      if(tg.duGuard){ dmg*=0.5; if(h===0) this.ev.push({t:"guarded",i:tg.i}); }   // a duel's Guard halves the damage that turn
       if(p.f.ability==="Deep Song"&&m.el==="Tide"){ dmg*=1.2; if(h===0) this.ab(p,"Deep Song",true); }   // Dagon
       if(p.f.ability==="Long Sight"&&(m.range==="Far"||m.range==="Mid")){ dmg*=1.15; if(h===0) this.ab(p,"Long Sight",true); }   // Griffin
       if(tg.f.ability==="Moon Eater"&&m.el==="Light"){ dmg*=0.7; if(h===0) this.ab(tg,"Moon Eater",true); }   // Bakunawa
