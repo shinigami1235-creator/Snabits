@@ -175,7 +175,7 @@ function atBench(forced){
   const T=AT.opts.team[0], rows=ar.bench(0).map(({j,q})=>`<button class="btn" data-j="${j}"><b>${T[j].f.name}</b><small>${Math.max(0,Math.round(q.hp))}/${q.maxhp} HP${q.st?" · "+q.st.name:""}</small></button>`).join("");
   d.innerHTML=`<div class="bq">${forced?`${ar.p[0].f.name} is down. Who goes in?`:"A swap takes this turn."}</div>${rows}${forced?"":`<button class="btn" data-x="1">Back</button>`}`;
   d.dataset.forced=forced?"1":"";
-  d.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ const j=+b.dataset.j; if(forced?ar.replace(0,j):ar.choose(0,{k:"swap",j})) d.remove(); });
+  d.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ const j=+b.dataset.j; if(forced?ar.replace(0,j):ar.choose(0,{k:"swap",j})) d.remove(); else if(forced&&!(ar.need&&ar.need.includes(0))) d.remove(); });
   const x=d.querySelector("[data-x]"); if(x) x.onclick=()=>d.remove();
 }
 function atSwapIn(e){
@@ -893,7 +893,9 @@ function atHud(){
   if(ar.duel){ for(const i of [0,1]){ const g=document.getElementById("at-g"+i); if(g) g.style.width=Math.min(100,ar.gauge[i])+"%"; const n=document.getElementById("at-gn"+i); if(n) n.textContent=`${i?"Foe":"You"} ${ar.solo===i?"now":ar.extraIn(i)}`; }
     const lp=document.getElementById("at-last"); if(lp) lp.textContent=ar.lastPick&&ar.lastPick[1]?`Foe last: ${duPickName(ar.lastPick[1])}`:"";
     const c=document.querySelector("#atest .ctl3"); if(c) c.classList.toggle("dubusy",!ar.needs(0)||!!ar.turn||!!(ar.need&&ar.need.length));
-    if(ar.need&&ar.need.includes(0)&&!ar.turn&&!(AT.opts&&AT.opts.mode==="auto")&&!document.getElementById("at-bench")) atBench(true); }
+    const bn=document.getElementById("at-bench");
+    if(bn&&bn.dataset.forced&&!(ar.need&&ar.need.includes(0))) bn.remove();   // auto already sent someone in
+    if(ar.need&&ar.need.includes(0)&&!ar.turn&&ar.p[0].ai==="human"&&!AT.auto&&!(AT.opts&&AT.opts.mode==="auto")&&!bn) atBench(true); }
   const sh=document.getElementById("at-shove"), can=arBand(g)==="Close"&&!(ar.p[0].shoveCool>0); if(!(AT.opts&&AT.opts.mode==="auto")&&!ar.duel) sh.classList.toggle("off",!can);
   { const dg=document.getElementById("at-dodge"), p0=ar.p[0]; if(dg&&!ar.duel){ const k=p0.dodgeCool>0?1-p0.dodgeCool/ar.dodgeWait(p0):1; dg.style.setProperty("--cd",(k*360).toFixed(1)+"deg"); dg.classList.toggle("cool",k<1); } }   // the ring fills back up as Dodge recharges
 
