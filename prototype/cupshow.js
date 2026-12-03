@@ -377,7 +377,11 @@ const CUPLINE = {
     : c.format === 'bo3' ? ["Every match is best of three today so nobody goes out on one bad round!", "Best of three all the way, folks. Let's see who's got staying power!"]
     : ["It's a knockout today so one loss and you're going home!", "Win and you're through, lose and your day's over. Let's get started!"], 'rules' + c.name),
   draw: (me, foe) => vary([`Here's the draw! ${me} opens against ${foe}.`, `The draw is in and first up for ${me} is ${foe}!`], 'draw' + me),
-  vs: (round, me, foe) => { const them = foe.rook ? `${foe.name.replace(/^Rook's /, '')} with Rook from the Grand Ranch` : `${foe.name}, trained by ${foe.breeder}`;
+  vs: (round, me, foe) => { const them = foe.rook ? `${foe.name.replace(/^Rook's /, '')} with Rook from the Grand Ranch` : `${foe.name}, trained by ${foe.breeder}`, tt = typeof townTier === 'function' ? townTier() : 0, rn = foe.name.replace(/^Rook's /, '');
+    // Mira calls Rook like the favourite since the Grand Ranch sponsors the cups, until the ranch climbs (Gid, 29 Nov 2026)
+    if (foe.rook && tt === 0) return vary([`${round}! From the Grand Ranch, the sponsors of today's cup, it's Rook and ${rn}! And taking him on, ${me.name} from Josie's ranch!`, `${round}! Rook and ${rn} from the Grand Ranch, the team everyone came to see! Facing them, ${me.name} from Josie's ranch!`], 'vs' + round + foe.name);
+    if (foe.rook && tt === 1) return vary([`${round}! Rook and ${rn} from the Grand Ranch against ${me.name} from Josie's ranch! Nobody can call this one!`, `${round}! ${me.name} from Josie's ranch and Rook with ${rn}! These two have history, folks!`], 'vs' + round + foe.name);
+    if (tt === 2) return vary([`${round}! The favourite today, ${me.name} from Josie's ranch! And taking it on, ${them}!`, `${round}! Everyone's here to see ${me.name} from Josie's ranch! Up against it is ${them}!`], 'vs' + round + foe.name);
     return vary([`${round}! From Josie's ranch, it's ${me.name}! And taking it on, ${them}!`, `${round}! ${me.name} from Josie's ranch goes up against ${them}!`,
       `${round}, and here they come! ${me.name} from Josie's ranch against ${them}!`], 'vs' + round + foe.name); },
   /* Josie's word at the gate: the one thing about this opponent worth knowing */

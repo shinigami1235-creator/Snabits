@@ -77,7 +77,7 @@ function wildCard(res,card){
       ${hq?`<p class="abil"><b class="hid">That's the one ${NPC[hq.who].name} saw!</b></p>`:""}
       ${o.drifter?`<p class="abil"><b class="hid">Strange colours.</b> No scan gives colours like these.</p>`:o.shiny?`<p class="abil"><b class="hid">Rare colours.</b> It pays double.</p>`:""}
       <p class="abil"><b>${o.m.ability[0]}</b> ${abilityText(o.m.ability)}.</p>
-      <p>Skills: ${o.skills.join(", ")}.</p></div>`;
+      <p>Moves: ${foeMoveNames(o)}.</p></div>`;
   paintMon(document.getElementById("wild-spr"),o.fm,{grid:o.fm.grid,stage:o.fm.stage||(o.fm.grid.length>20?"Byte":"Bit")});
   document.getElementById("wild-go").onclick=()=>wildFight();
   { const mv=document.getElementById("wild-moves"); if(typeof atPresetCard==="function"&&typeof CHIBI_ART!=="undefined"&&CHIBI_ART) { mv.onclick=()=>atPresetCard(s); mv.parentNode.style.gridTemplateColumns="1.4fr 1fr 1fr"; } else mv.remove(); }

@@ -5,6 +5,8 @@
 const LOAN = 30000;
 function story() { const P = PLAYER; if (!P.story) P.story = { seen: {}, paid: 0, grade: null, rookW: 0, rookL: 0, contests: 0 }; return P.story; }
 const bestGrade = () => { const gs = [RS && RS.grade].concat((PLAYER.roster || []).map(e => e.st && e.st.grade)).filter(Boolean); return gs.length ? GRADES[Math.max(...gs.map(g => GRADES.indexOf(g)))] : 'E'; };
+/* how the town talks to the ranch (Gid, 29 Nov 2026): 0 below grade C, 1 from C, 2 at S */
+const townTier = () => { const g = GRADES.indexOf(bestGrade()); return g >= 5 ? 2 : g >= 2 ? 1 : 0; };
 const loanLeft = () => Math.max(0, LOAN - story().paid);
 
 /* Rook's Snabit: always the same monster, trained up to whatever grade it's facing */

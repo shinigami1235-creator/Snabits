@@ -40,6 +40,9 @@ async def scan(pg, path, C, label=''):
 
 async def week_action(pg, st, k, C, did):
     """one week of sensible play; returns a label of what was done"""
+    # a ranch event waiting for an answer (a wild Snabit in the yard, a visitor): take the last choice, which turns it down
+    if await pg.evaluate("()=>{ const c = document.querySelector('#r-panel .ev-card'); if (!c) return false; const b = [...document.querySelectorAll('#r-panel [data-c]')].pop(); b.click(); return true; }"):
+        await settle(pg, label='event')
     hungry = await pg.evaluate("()=>!fedToday()&&PLAYER.bits>=10")
     if hungry and not did.get('meal'):   # one meal a real day, so once per run
         await click(pg, '#r-menu [data-m="Feed"]'); await click(pg, '#r-panel [data-ml="0"]'); did['meal'] = 1; await settle(pg, label='meal')

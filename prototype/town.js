@@ -57,10 +57,10 @@ function openTown(){
 async function openShop(line){
   const tk=visitTicket(); if(RS&&RS.visit!=="shop") await visitPlace("shop"); if(visitStale(tk)) return;
   if(RS) RS.inTown=true;
-  const say0=SHOP_SAY||line||"Welcome! Feel free to look around. The skill chips are in the glass case."; SHOP_SAY=null;
+  const say0=SHOP_SAY||line||["Welcome! Feel free to look around. The skill chips are in the glass case.","Half the town talks about Josie's Snabits now! The skill chips are in the glass case.","There's my grade S ranch! I put your cup photo up behind the counter."][typeof townTier==="function"?townTier():0]; SHOP_SAY=null;
   npcPanel(npcBox("shop",say0)+`<button class="rb" id="sh-m">Snacks and medicine<small>Food, medicine and toys</small></button><button class="rb" id="sh-i">Things to wear<small>New every week</small></button>
-    <button class="rb" id="sh-s">Skill chips<small>New every week</small></button><button class="rb" id="sh-sell">Sell<small>Half price back</small></button><button class="rb full" id="sh-out">Leave the shop</button>`);
-  el("sh-m").onclick=openMarket; el("sh-i").onclick=openItemShop; el("sh-s").onclick=openSkillShop; el("sh-sell").onclick=openSell;
+    <button class="rb" id="sh-s">Skill chips<small>New every week</small></button><button class="rb" id="sh-sell">Sell<small>Half price back</small></button><button class="rb" id="sh-back-room">The back room<small>One rare thing a week</small></button><button class="rb full" id="sh-out">Leave the shop</button>`);
+  el("sh-m").onclick=openMarket; el("sh-i").onclick=openItemShop; el("sh-s").onclick=openSkillShop; el("sh-sell").onclick=openSell; el("sh-back-room").onclick=openBackRoom;
   el("sh-out").onclick=async()=>{ await leaveVisit(); openTown(); };
 }
 function shopList(line,rows,back,exit=()=>openShop("Anything else?")){
@@ -77,7 +77,8 @@ function openSkillShop(){ const st=weekStock();
   shopList("These chips are in the case this week. Each one teaches a skill.",st.chips.map(n=>({name:"Skill chip: "+n,price:300,desc:`${SKILLS[n].el} ${SKILLS[n].kind}. ${describe(n)}`})),openSkillShop); }
 /* The Workshop: ranch upgrades from the start, home upgrades once a quarter of the loan is paid, and two levels for
    each training place at half and three quarters paid. A training place upgrade makes drills there give more. */
-const HOME_UP={"Cozy rug":[1200,"A big round rug in the barn. Petting takes 3 more stress off"],"Toy chest":[1800,"A chest of toys by the shelf. Playing takes 5 more stress off"],"Potted plants":[900,"Plants on the beams and the wardrobe. Stress -2 every week"]};
+const HOME_UP={"Cozy rug":[1200,"A big round rug in the barn. Petting takes 3 more stress off"],"Toy chest":[1800,"A chest of toys by the shelf. Playing takes 5 more stress off"],"Potted plants":[900,"Plants on the beams and the wardrobe. Stress -2 every week"],
+  "Bookshelf":[4000,"Books on the wall over the stove. Puzzle box and Meditate give 5% more"],"Fish tank":[5000,"A tank of little fish on the toy shelf. Stress -3 every week"],"Feather quilt":[6000,"Pillows and a thick quilt on the bed. A rest week takes 5 more fatigue and stress off"]};   // the last three added 29 Nov 2026 as somewhere for bits to go (REVIEW.md)
 const PLACE_UP={pool:["Lane ropes and a slide","Lights and a scoreboard"],trail:["Rope rails","A boulder rack"],cage:["A faster pitching machine","A second cage"],
   study:["A bigger chalkboard","A puzzle shelf"],pond:["Stepping stones","Stone lanterns"],court:["New nets","Lights and a scoreboard"]};
 const PLACE_COST=[2500,6000];
@@ -97,6 +98,14 @@ function openWorkshop(){
     else { PLAYER.upgrades[k]=true; say(`The ${UP_NAME[k]||k} is built.`); }
     drawUI(); saveGame(); openWorkshop(); });
   el("ws-back").onclick=openTown;
+}
+/* Nora's back room (29 Nov 2026): one of the deep treasures each week at its full price, so bits always have somewhere to go.
+   It sells once a week and the treasure changes every week */
+function openBackRoom(){
+  const T=typeof TREASURES!=="undefined"?TREASURES:[], k=T[hashStr("backroom|"+PLAYER.week)%T.length], price=k&&ITEMS[k]?ITEMS[k].price:0, sold=PLAYER.backWeek===PLAYER.week;
+  if(!k) return openShop("There's nothing in the back this week.");
+  shopList(sold?"That was the only one I had. Come back next week.":`I don't get many of these. This week it's ${/^[AEIOU]/.test(k)?"an":"a"} ${k}.`,
+    [{name:k,price,desc:itemDesc(k),off:sold,buy:()=>{ if(PLAYER.bits<price) return; PLAYER.bits-=price; PLAYER.backWeek=PLAYER.week; addItem(k); SHOP_SAY=`It's yours. Look after the ${k}.`; drawUI(); saveGame(); openBackRoom(); }}],openBackRoom);
 }
 function openSell(){
   const bag=PLAYER.bag, names=Object.keys(bag).filter(k=>bag[k]>0&&priceOf(k)>0), say0=SHOP_SAY||"I'll buy anything back for half what it cost."; SHOP_SAY=null;

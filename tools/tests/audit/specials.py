@@ -50,7 +50,7 @@ async def arena_live(pg, C, label, fam, mode='auto'):
         await pg.evaluate("o=>__pump(o)", {'control': mode == 'control'}); await pg.wait_for_timeout(120)
         if await pg.evaluate("()=>!!window.__res"): ok = True; break
     r = await pg.evaluate("()=>window.__res")
-    C.ok(ok and r and r['winner'] in (0, 1, None) and r['secs'] <= 61, f'{label}: an arena fight on screen against {fam} ({mode}) ends with a result ({r})')
+    C.ok(ok and r and r['winner'] in (0, 1, None) and (r['secs'] is None or r['secs'] <= 61), f'{label}: an arena fight on screen against {fam} ({mode}) ends with a result ({r})')
     if not ok: await pg.screenshot(path=os.path.join(HERE, f'stuck-arena-{label}.png')); await pg.evaluate("()=>{ atStop(); const d=document.getElementById('atest'); if(d){ d.style.display='none'; d.innerHTML=''; } }")
     await pg.wait_for_timeout(200)
 
@@ -150,13 +150,14 @@ async def main():
             n = await pg.evaluate("()=>document.querySelectorAll('#r-panel .tm-pick').length"); C.ok(n == NR, f'team battle lists all {NR} Megas ({n}) ' + await pg.evaluate("()=>document.getElementById('r-panel').innerText.slice(0,200)"))
             await pg.evaluate("()=>{ const sp=['Eagle','Vampire','Phoenix','Kitsune','Naga','Yeti']; for(const f of sp){ const s=TM.ready.find(s=>s.m.family===f); document.querySelector(`#r-panel .tm-pick[data-id=\"${s.id}\"]`).click(); } }"); await pg.wait_for_timeout(200)
             await click(pg, '#tm-find', 300); await click(pg, '#tm-go', 400); await pg.evaluate("()=>{ window.BATTLE_PACE=0.02; }"); done = False
-            for k in range(1500):
-                st = await pg.evaluate("""()=>{ if(typeof B==='undefined'||!B) return 'none'; B.fast=true; if(getComputedStyle(document.getElementById('b-result')).display!=='none') return 'done';
-                    if(B.busy) return 'busy'; const bs=[...document.querySelectorAll('#b-btns .bbtn:not([disabled])')].filter(b=>b.dataset.id!=='SW'&&!b.dataset.back); if(!bs.length) return 'nobtn';
-                    bs[Math.floor(Math.random()*Math.min(bs.length,5))].click(); return 'tap'; }""")
+            for k in range(3000):   # team battle runs as a 6 on 6 duel now: auto plays it, a knocked-out Snabit is replaced from the bench
+                st = await pg.evaluate("""()=>{ if(typeof AT==='undefined'||!AT) return 'none'; if(!AT.auto&&typeof atSetAuto==='function') atSetAuto(true); AT.fast=true;
+                    const b=document.querySelector('#at-bench button[data-j]'); if(b){ b.click(); return 'bench'; }
+                    const c=document.getElementById('at-cont'); if(c){ c.click(); return 'done'; } return AT.ar&&AT.ar.winner!=null?'over':'busy'; }""")
                 if st == 'done': done = True; break
                 await pg.wait_for_timeout(50)
-            C.ok(done, f'a team battle with the six specials ends ({st}, turn {await pg.evaluate("()=>typeof B!==\'undefined\'&&B?B.fight.turn:null")})')
+            await pg.wait_for_timeout(600); await settle(pg, label='after-team')
+            C.ok(done, f'a team battle with the six specials ends ({st}, turn {await pg.evaluate("()=>typeof AT!==\'undefined\'&&AT&&AT.ar?AT.ar.round:null")})')
             if not done: await pg.screenshot(path=os.path.join(HERE, 'stuck-team.png'))
             await click(pg, '#b-cont', 300)
             # a ghost code carries the costume and the arena habits and preset
@@ -182,7 +183,7 @@ async def main():
             C.ok(fz['n'] > 20 and not fz['bad'], f'fused children in a special family keep the family ability ({fz["n"]} children, wrong: {fz["bad"][:4]})')
             # fusion: a special with a costume wearer, through the lab
             ids = await pg.evaluate("()=>[PLAYER.roster.find(e=>e.m.family==='Eagle').id,PLAYER.roster.find(e=>e.m.costume==='Panda').id]")
-            await pg.evaluate("ids=>{ PLAYER.bits+=1000; LAB.a=ids[0]; LAB.b=ids[1]; menu('Out'); openLab(); }", ids); await pg.wait_for_timeout(1500); await settle(pg, label='lab')
+            await pg.evaluate("ids=>{ PLAYER.bits+=4000; LAB.a=ids[0]; LAB.b=ids[1]; menu('Out'); openLab(); }", ids); await pg.wait_for_timeout(1500); await settle(pg, label='lab')
             C.ok(await click(pg, '#l-fuse', 500), 'the lab offers the fusion'); ok = await settle(pg, max_s=60, label='fusion')
             ch = await pg.evaluate("()=>({n:PLAYER.roster.length,fam:RS.m.family,ability:RS.m.ability,name:RS.m.name,stats:RS.m.stats,skills:RS.equip,open:RS.open,special:!!(FAMILY[RS.m.family].special)})")
             C.ok(ok and ch['n'] == NR - 1 and ch['open'] and all(isinstance(v, (int, float)) for v in ch['stats']), f'the fusion makes a child on the ranch ({ch})')

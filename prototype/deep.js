@@ -82,9 +82,10 @@ function deepFollow(T, leadOf) {
     const hall = typeof RS.bg === 'string' && RS.bg.includes(':hall:');
     for (const m of T) { if (m.s === L.s) continue; k++;
       let p = props.get(m); if (!p || !RS.props.includes(p)) { p = { k: 'foe', follower: true, x: RS.x - (24 + 28 * (k - 1)) * (RS.dir || 1), y: GROUND, fm: fightMon(m.s), spec: typeof chibiSpec === 'function' ? chibiSpec(null, m.s) : null, right: true, pose: 'idle' }; RS.props.unshift(p); props.set(m, p); }
-      m.prop = p; if (m.gap == null) { m.gap = 24 + 28 * (k - 1) + Math.random() * 10; m.pace = 1.1 + Math.random() * 0.5; m.side = -(RS.dir || 1); }
+      m.prop = p; if (m.gap == null) { const P = persOf(m.s);   // Bold walks out in front, Hasty is the quickest, Careful hangs back and Timid keeps behind the others (Gid, 29 Nov 2026)
+        m.gap = (P === 'Bold' ? 20 : 24 + 28 * (k - 1)) + (P === 'Careful' ? 18 : P === 'Timid' ? 30 : 0) + Math.random() * 10; m.pace = (P === 'Hasty' ? 1.9 : P === 'Timid' ? 0.95 : 1.1) + Math.random() * 0.5; m.side = (P === 'Bold' ? 1 : -1) * (RS.dir || 1); }
       // where it wants to stand: its own spot on its own side or straight behind while the corridor slides past
-      if (hall && RS.pose === 'walk') m.side = -(RS.dir || 1);
+      if (hall && RS.pose === 'walk') m.side = (persOf(m.s) === 'Bold' ? 1 : -1) * (RS.dir || 1);
       const want = m.goX != null ? m.goX : clamp(RS.x + m.side * m.gap, 10, RW - 10), off = want - p.x;
       if (RS.snapFollow) { p.x = want; m.go = false; }
       else { if (!m.go && Math.abs(off) > (m.goX != null ? 2 : 20)) { m.go = true; m.at = now + (m.goX != null ? 0 : 120 + Math.random() * 260); }
@@ -177,6 +178,8 @@ function deepHurt(m, share) { if (m.hpMax == null) return; m.hp = Math.max(0, m.
 
 /* ---------- the deep expedition ---------- */
 // one-time things in a room go once they've been dealt with; the stairs, a lair and a waiting tear stay
+// patrols per floor and the League's pay for a team of one, two or three, so a small team is the risky, better-paid trip (REVIEW.md, 29 Nov 2026)
+const DEEP_PATROLS = { 1: [1, 2, 2], 2: [2, 2, 3], 3: [2, 3, 3] }, DEEP_SHARE = { 1: 1.3, 2: 1.15, 3: 1 };
 const DEEP_ONCE = ['chest', 'spring', 'shrine', 'seal', 'cache', 'rival', 'guard', 'block', 'relic', 'lever'];
 const DEEP_LIVE = { pick: null };   // the choice the trip is waiting on, for the tests
 const DEEP_NIGHTS = 4;   // nights at camp on one trip
@@ -212,6 +215,8 @@ async function runDeep(reg, team, pack = {}) {
   const bag = { ...pack };   // what the team carries
   let lead = 0, day = 1, nights = DEEP_NIGHTS, stop = null, see = new Set(), vis = new Set(), trail = [], used = [], warned = false, prev = null, retreat = false, empty = false;
   const lantern = [0, 0, 0], told = new Set();
+  // a smaller team draws fewer patrols, floor by floor (Gid, 29 Nov 2026): solo 1, 2, 2; two 2, 2, 3; three as built (2, 3, 3)
+  M.floors.forEach((F, f) => { const cap = (DEEP_PATROLS[team.length] || DEEP_PATROLS[3])[f]; if (F.pats.length > cap) F.pats.length = cap; });
   for (const F of M.floors) for (const p of F.pats) p.room = F.room[dgI(F, p.x, p.y)];
   const at = { f: 0, room: M.floors[0].upRoom, x: M.floors[0].up[0], y: M.floors[0].up[1] }, Fl = () => M.floors[at.f];
   const name = m => displayName(m.s), setLead = i => { lead = i; deepLead(T[i].s); }, leadOf = () => lead;
@@ -290,7 +295,7 @@ async function runDeep(reg, team, pack = {}) {
       delete F.feat[i]; const d = F.feat[dgI(F, ...F.down)]; if (d) d.locked = false; rsfx('creak'); RS.shake = 4; deepGather(T, lead, RS.x, 30, 'happy'); RS.pose = 'happy';
       K(`${who} pulls the lever and something heavy grinds open far away.`); await rwait(1600); deepCrewOff(T); RS.pose = 'idle'; return; }
     if (n.k === 'relic') { delete F.feat[i]; const r = rng(hashStr('relic|' + reg.n + '|' + n.id + '|' + exSeason())), item = RELICS[Math.floor(r() * RELICS.length)], a = /^[AEIOU]/.test(item) ? 'an' : 'a';
-      const rp = RS.props.find(p => p.k === 'relic'); if (rp) { deepCrew(T, lead, [rp.x + 26, rp.x + 48]); await walkTo(rp.x - 16, 60, 'walk'); unprop(rp); }
+      const rp = RS.props.find(p => p.k === 'relic'); if (rp) { await walkTo(rp.x - 16, 60, 'walk'); unprop(rp); }
       addItem(item); found.push(`${a} ${item}`); gotItems.push(item); RS.pose = 'happy'; deepCrew(T, lead, [], 'happy'); setTimeout(() => deepCrewOff(T), 1600);
       let more = ''; if (r() < 0.4) { const t = deepTreasure(r), a2 = /^[AEIOU]/.test(t) ? 'an' : 'a'; addItem(t); found.push(`${a2} ${t}`); gotItems.push(t); more = ` There's ${a2} ${t} next to it.`; }
       K(`${nm} found ${a} ${item} on the floor.${more}`); await rwait(1800); return; }
@@ -369,7 +374,10 @@ async function runDeep(reg, team, pack = {}) {
     const nose = live().slice().sort((a, b) => playerFighter(b.s).base.spr - playerFighter(a.s).base.spr)[0], p = clamp(0.45 * best('spr'), 0.15, 0.9), dir = e => dgDir(F, e, at.room), sn = name(nose);
     const sniff = () => { if (nose === T[lead]) { RS.pose = 'lean'; spark(RS.x, GROUND - 46, 'q', 3); } else { nose.act = 'lean'; if (nose.prop) spark(nose.prop.x, GROUND - 46, 'q', 3); } setTimeout(() => { nose.act = null; if (RS.pose === 'lean') RS.pose = 'idle'; }, 1600); };
     const hid = F.adj[at.room].find(e => e.hidden); if (hid && Math.random() < p) { hid.hidden = false; sniff(); K(`${sn} keeps sniffing at this wall. There's a draught coming through a crack.`); await rwait(1700); return; }
-    const tr = F.adj[at.room].find(e => e.trap && !e.sprung && !e.hinted); if (tr && Math.random() < p) { tr.hinted = true; sniff(); K(`${sn} won't go near the way ${dir(tr)}. Something's wrong over there.`); await rwait(1700); return; }
+    const tr = F.adj[at.room].find(e => e.trap && !e.sprung && !e.hinted), careful = live().find(m => persOf(m.s) === 'Careful');   // a Careful one senses traps more often
+    if (tr && Math.random() < (careful ? Math.min(0.95, p + 0.2) : p)) { tr.hinted = true; const who = careful || nose, wn = name(who);
+      if (who === T[lead]) { RS.pose = 'lean'; spark(RS.x, GROUND - 46, 'q', 3); } else { who.act = 'lean'; if (who.prop) spark(who.prop.x, GROUND - 46, 'q', 3); } setTimeout(() => { who.act = null; if (RS.pose === 'lean') RS.pose = 'idle'; }, 1600);
+      K(`${wn} won't go near the way ${dir(tr)}. Something's wrong over there.`); await rwait(1700); return; }
     const dn = F.feat[dgI(F, ...F.down)], lv = Object.values(F.feat).find(n => n.k === 'lever'), goal = dn && dn.locked && lv ? lv : dn;
     if (goal && !F.seen[dgI(F, goal.x, goal.y)] && Math.random() < p) { const e = dgFirst(F, at.room, roomOf(F)(goal), e => !e.hidden); if (e) { sniff();
       K(`${sn} keeps looking ${dir(e)}. ` + (goal.k === 'lever' ? "There's something over there it wants us to see." : at.f === 2 ? "I think the guardian's that way." : "I think the way down is over there.")); await rwait(1700); } } };
@@ -449,14 +457,14 @@ async function runDeep(reg, team, pack = {}) {
     const lost = [], tally = T.tally || { wild: 0, beat: [], bits: 0 };
     if (retreat) gotItems.forEach((k, j) => { if ((RELICS.includes(k) || TREASURES.includes(k) || j % 2 === 0) && PLAYER.bag[k] > 0) { PLAYER.bag[k]--; if (!PLAYER.bag[k]) delete PLAYER.bag[k]; lost.push(k); } });
     const left = retreat && (lost.length || tally.bits > 0); if (left) deepLeftBehind(reg, lost.slice(), tally.bits);
-    const pay = retreat ? 0 : tally.bits, n = tally.n || 0;
+    const pay = retreat ? 0 : Math.round(tally.bits * (DEEP_SHARE[T.length] || 1)), n = tally.n || 0;   // a smaller team takes a bigger share
     if (pay) PLAYER.bits += pay;
     const league = !pay ? '' : n ? ` You beat ${n} Snabit${n > 1 ? 's' : ''} down there and the League is paying you ${pay.toLocaleString()} bits for it.` : ` The League is paying you ${pay.toLocaleString()} bits for what you found.`;
     for (const k in bag) if (bag[k] > 0) addItem(k, bag[k]);   // what's left in the pack goes back in the bag
     // the team comes home: the ranch Snabit takes its place again and all three carry the trip
     for (const k of DEEP_KEYS) home[k] = RS[k]; RS = home; RS.props = []; drawUI();
     const hurt = [];
-    for (const m of T) { m.s.fatigue = Math.min(100, m.s.fatigue + Math.round(20 * tireMul(m.s))); m.s.stress = Math.min(100, m.s.stress + 8);
+    for (const m of T) { m.s.fatigue = Math.min(100, m.s.fatigue + Math.round(20 * tireMul(m.s))); m.s.stress = Math.min(100, m.s.stress + Math.round(8 * calmK(m.s)));
       if (m.down) { m.s.injured = true; m.s.used = (m.s.used || 0) + deepLife(g, ring); hurt.push(name(m)); } }
     clampAll();
     for (const m of T) if (m.s !== home) { const e = PLAYER.roster.find(r => r.id === m.s.id); if (e) e.st = packRanch(m.s); }

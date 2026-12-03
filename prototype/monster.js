@@ -124,6 +124,8 @@ const EL_ABILITY = {
   Shade:[["Night-born","Mind +20% under Moonlit and +10% in the arena, with glowing eyes"],["Haunt","When it's knocked out, the attacker loses a quarter of its max HP"]],
 };
 const PERSONALITY = [["Bold",1,2],["Calm",4,1],["Hasty",5,4],["Careful",2,5],["Cheerful",3,2],["Gloomy",4,5],["Proud",1,4],["Timid",5,1]];
+/* each personality also changes how it acts (Gid, 29 Nov 2026): STORY/CAST.md has the list */
+const persOf = s => s && s.m && s.m.pers ? s.m.pers[0] : null, calmK = s => persOf(s) === "Calm" ? 0.8 : 1;
 
 /* Dark or light text for a coloured chip. */
 function textOn(hex){ const h=String(hex).replace("#",""); if(h.length<6) return "#fff"; const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)>150?"#10131c":"#fff"; }

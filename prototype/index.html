@@ -90,6 +90,7 @@ if(window.DEV_GALLERY) document.documentElement.classList.add('dev'); })();
 <script src="chibi.js"></script>
 <script src="chibi-hook.js"></script><script src="scenes.js"></script><script src="npcs.js"></script><script src="areas.js"></script><script src="story.js"></script><script src="dex.js"></script><script src="contests.js"></script><script src="moves.js"></script><script src="summon.js"></script><script src="cupshow.js"></script><script src="arena.js"></script><script src="duel.js"></script><script src="arena-ui.js"></script><script src="arena-fx.js"></script><script src="arena-sigs.js"></script>
 <script src="arena-moves.js"></script><script src="arena-horror.js"></script><script src="arena-venues.js"></script><script src="arena-own.js"></script><script src="icons.js"></script>
+<script src="playtest-log.js"></script>
 <script>if(hasSave()){ document.getElementById("ranchbtn").style.display=""; document.getElementById("msgranch").style.display=""; }</script>
 <script>
 const GROUPS=["red","orange","yellow","green","cyan","blue","violet","pink","brown","white","silver","black"];
@@ -231,7 +232,7 @@ function render(full){
       </div>`;
     paintMon(document.getElementById("bit"),m,{stage:"Bit"});
     if(window.PRACTICE){ const a=card.querySelector(".sheet-actions"); if(a){ a.innerHTML=`<button class="big" id="practicebtn">Practice with it</button>`; document.getElementById("practicebtn").onclick=()=>atFromScan(m); } return m; }
-    lastMon=m; const fb=document.getElementById("fightbtn"); if(fb) fb.onclick=()=>openBattle(lastMon); const rb=document.getElementById("raisebtn"); if(rb) rb.onclick=()=>openRanch(lastMon);
+    lastMon=m; const fb=document.getElementById("fightbtn"); if(fb) fb.onclick=()=>openBattle(lastMon); const rb=document.getElementById("raisebtn"); if(rb) rb.onclick=()=>{ const n=PLAYER?PLAYER.roster.length:0; openRanch(lastMon); if(RS&&PLAYER.roster.length>n) askName(); };
     if(typeof obSheet==="function") obSheet(m);
     return m;
   }catch(e){fail(e);}

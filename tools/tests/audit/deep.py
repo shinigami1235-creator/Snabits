@@ -176,8 +176,9 @@ async def main():
         # the treasures
         t = await pg.evaluate("""()=>{ const s = RS; s.used = 8; s.amber = 0; s.injured = true; s.fatigue = 60; const tp = s.tp.slice();
           for (const k of TREASURES) addItem(k); useItem('Timeworn amber'); const used = s.used; useItem('Star shard'); useItem("Mender's moss"); useItem("Pathfinder's compass");
-          return { used, tp: s.tp.map((v, i) => v - tp[i]), hurt: s.injured, fat: s.fatigue, compass: PLAYER.bag["Pathfinder's compass"] || 0 }; }""")
-        C.ok(t['used'] == 4 and all(v == 15 for v in t['tp']) and not t['hurt'] and t['fat'] == 0 and t['compass'] >= 1, f'amber gives back a month, a star shard raises every stat, moss heals, and the compass stays for packing ({t})')
+          const one = s.tp.map((v, i) => v - tp[i]); addItem('Star shard', 3); for (let k = 0; k < 3; k++) useItem('Star shard');
+          return { used, tp: one, four: s.tp[0] - tp[0], hurt: s.injured, fat: s.fatigue, compass: PLAYER.bag["Pathfinder's compass"] || 0 }; }""")
+        C.ok(t['used'] == 4 and all(v == 15 for v in t['tp']) and t['four'] == 33 and not t['hurt'] and t['fat'] == 0 and t['compass'] >= 1, f'amber gives back a month, a star shard raises every stat (+5, +3, +2, +1 over four), moss heals, and the compass stays for packing ({t})')
         # one Snabit on its own, with rations for camp
         await settle(pg, max_s=60, label='before-solo')
         sl = await pg.evaluate("""([reg, ids])=>{ const s = rosterStates().find(x=>x.id===ids[0]); s.injured=false; s.fatigue=0; s.stress=0; s.m.stats = s.m.stats.map(v=>200); PLAYER.week += 4;

@@ -138,7 +138,7 @@ const saveSummary=(p,saved)=>`${p.roster.length} Snabit${p.roster.length===1?"":
 const KEEP=["worn","held","weather","weatherBonus","majorInvite","master","stage","mark","mark2","variant","wanderEl","stageRegions","stageCups","neglect","cleanRun","uses","book","grid","tp","lastTrained","used","spoil","fear","fatigue","stress","weight","like","dis","known","mess","messKind","messSpots",
   "learned","injured","sick","strainRun","petWeek","playWeek","snackWeek","mealMonth","mealDay","hungerDay","hinted","toldEvo","slackBonus","dead","level","exp","grade",
   "wins","losses","habits","fightNo","equip","skillsKnown","away","fruitUsed","cups","majors","born","likeT","disT","found","log",
-  "arPresets","arPreset","arHabit","towerBest","read","exQual","wildWeek","wildCount","phaseSeen"];   // arena presets and habits, the paid growth reading, the Summer Exhibition place, this week's wild fights, the last age note
+  "arPresets","arPreset","arHabit","towerBest","read","exQual","wildWeek","wildCount","phaseSeen","amber","shards","proudNext","sulkWk"];   // amber and shards: how many treasures it has used, so the limits hold after a reload   // arena presets and habits, the paid growth reading, the Summer Exhibition place, this week's wild fights, the last age note
 function packRanch(s){ const o={}; for(const k of KEEP) if(s[k]!==undefined) o[k]=s[k]; return o; }
 
 function addToRoster(m){
@@ -222,7 +222,8 @@ function recordHabit(s,fight,id){
   const cut=(s.fightNo||0)-50; s.habits=s.habits.filter(h=>h.f>cut);
 }
 /* how often a Snabit ignores what you tap in a fight: none from 2 hearts up, rising to about 1 in 3 at no hearts */
-function wilfulness(s){ if(RS===s&&typeof loyalty==="function"){ const L=loyalty(); return L>=40?0:0.06+0.28*(40-L)/40; } return s&&s.lowLoyalty?0.18:0; }
+function wilfulness(s){ const tm=persOf(s)==="Timid"?1.5:1;   // a Timid one is slower to listen when it doesn't trust you yet
+  if(RS===s&&typeof loyalty==="function"){ const L=loyalty(); return L>=40?0:(0.06+0.28*(40-L)/40)*tm; } return s&&s.lowLoyalty?0.18*tm:0; }
 function habitPick(fight,i,s){
   const me=fight.p[i], foe=fight.p[1-i], R=fight.rand;
   if(me.charging) return RELEASE;
@@ -306,6 +307,7 @@ function playerFighter(s){
   if(s.fatigue!=null&&typeof fightCond==="function"){ const c=fightCond(s); if(c.mult!==1){ for(const k in f.base) f.base[k]=Math.max(1,Math.round(f.base[k]*c.mult)); f.cond=c.name; } }   // fight-day condition
   if(s.sick||s.injured) for(const k in f.base) f.base[k]=Math.max(1,Math.round(f.base[k]*0.9));   // a cold or a hurt fights 10% below
   f.skills=f.skills.map(k=>u[k.name]>=MASTERY&&k.power?{...k,power:Math.round(k.power*1.1),mastered:true}:k);
+  f.pers=persOf(s);   // Hasty fills its Speed gauge a little faster and Bold steps in on its own when you take too long
   return f;
 }
 function bookMark(s,name,how){ s.book=s.book||{}; const rank={seen:1,hit:2,learned:3}; if(!s.book[name]||rank[how]>rank[s.book[name]]) s.book[name]=how; }

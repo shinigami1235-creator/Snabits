@@ -22,10 +22,10 @@ function closeInfo() { const d = el('info'); if (d) d.style.display = 'none'; ca
 function drawInfo() {
   const s = RS, d = el('info'); cancelAnimationFrame(INFO.raf);
   const tabs = [['status', 'Status'], ['skills', 'Skills'], ['record', 'Record']];
-  d.innerHTML = `<div class="i-top"><h2>${s.m.name}</h2><button class="iconbtn" id="i-x" aria-label="Close">✕</button></div>
+  d.innerHTML = `<div class="i-top"><h2>${s.m.name}</h2><button class="small" id="i-nm">Rename</button><button class="iconbtn" id="i-x" aria-label="Close">✕</button></div>
     <div class="i-tabs">${tabs.map(([k, n]) => `<button class="i-tab ${INFO.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
     <div class="i-body">${INFO.tab === 'skills' ? infoSkills(s) : INFO.tab === 'record' ? infoRecord(s) : infoStatus(s)}</div>`;
-  el('i-x').onclick = closeInfo;
+  el('i-x').onclick = closeInfo; el('i-nm').onclick = () => { closeInfo(); askName(true); };
   d.querySelectorAll('.i-tab').forEach(b => b.onclick = () => { INFO.tab = b.dataset.t; drawInfo(); });
   if (INFO.tab === 'status') infoPortrait(s);
   if (INFO.tab === 'skills') bindSkills(s);

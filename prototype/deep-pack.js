@@ -26,7 +26,7 @@ const TREASURE_PRICE = { 'Timeworn amber': 6000, 'Star shard': 5000, "Mender's m
     'Timeworn amber': 'Amber with a tiny leaf in it. They say it slows the years down.', 'Star shard': 'A shard that fell from the night sky, still warm.',
     "Mender's moss": 'Soft moss that grows where nobody walks. It mends anything.', "Pathfinder's compass": 'An old League compass that points at doors you haven\'t found yet.' });
   if (typeof ITEMS !== 'undefined') { for (const k of RELICS) ITEMS[k] = { rarity: 4, price: RELIC_PRICE[k] * 2, desc: `Nora pays ${RELIC_PRICE[k].toLocaleString()} bits for this relic` };   // priceOf halves it when selling
-    Object.assign(ITEMS, { 'Timeworn amber': { rarity: 4, price: 12000, desc: '+1 month of prime, up to 3 times per monster' }, 'Star shard': { rarity: 4, price: 10000, desc: '+5 to every stat' },
+    Object.assign(ITEMS, { 'Timeworn amber': { rarity: 4, price: 12000, desc: '+1 month of prime, up to 3 times per monster' }, 'Star shard': { rarity: 4, price: 10000, desc: '+5 to every stat, then +3, +2 and +1 for each one after' },
       "Mender's moss": { rarity: 4, price: 6000, desc: 'Heals an injury and takes all fatigue and stress off' }, "Pathfinder's compass": { rarity: 4, price: 8000, desc: 'Packed for a deep expedition: sees one room further on every floor' } }); }
 })();
 // using a treasure from the bag on the ranch Snabit
@@ -35,7 +35,7 @@ const TREASURE_PRICE = { 'Timeworn amber': 6000, 'Star shard': 5000, "Mender's m
   window.useItem = useItem = function (k) {
     const s = RS, bag = PLAYER.bag;
     if (k === 'Timeworn amber') { if ((s.amber || 0) >= 3) { say("It's had three already. Another won't do anything."); return; } s.amber = (s.amber || 0) + 1; s.used = Math.max(0, (s.used || 0) - 4); say('It held the amber for a long time. That gave back a month of its prime.'); }
-    else if (k === 'Star shard') { s.tp = s.tp.map(v => v + 5 * EARN_DIV); say('The shard went dim and every stat went up by 5.'); }
+    else if (k === 'Star shard') { const n = s.shards || 0, up = [5, 3, 2][n] ?? 1; s.shards = n + 1; s.tp = s.tp.map(v => v + up * EARN_DIV); say(`The shard went dim and every stat went up by ${up}.`); }   // +5, +3, +2, then +1 for each one after (Gid, 29 Nov 2026)
     else if (k === "Mender's moss") { if (!s.injured && s.fatigue < 10 && s.stress < 10) { say("It's in good shape so the moss would be wasted."); return; } s.injured = false; s.fatigue = 0; s.stress = 0; say("The moss did its work. It's good as new."); }
     else if (k === "Pathfinder's compass") { say('The compass is for packing on a deep expedition.'); return; }
     else return base(k);
@@ -48,21 +48,27 @@ function deepTreasure(R) { return TREASURES[Math.floor(R() * TREASURES.length)];
 // how many things the team can carry: 3 for a weak team, up to 9
 function deepSlots(team, need) { const pow = team.reduce((a, s) => a + playerFighter(s).base.pow, 0); return clamp(Math.round(pow / Math.max(1, need)) + 1, 2, 9); }
 
+/* the League's permit for one deep trip, by how hard the place is (29 Nov 2026): kept well under what a full trip pays,
+   and lost with everything else when a team has to run */
+const DEEP_PERMIT = { D: 500, C: 800, B: 1200, A: 1800, S: 2500 };
+const deepPermit = reg => (DEEP_PERMIT[reg.ring != null ? riftGrade(reg) : DEEP_GRADE[exGrade(reg)]] || 800) + (reg.ring != null ? 500 : 0);
 /* the pack screen, between picking the team and setting off */
 function openDeepPack(reg, team, pack = {}) {
   const g = reg.ring != null ? riftGrade(reg) : DEEP_GRADE[exGrade(reg)], slots = deepSlots(team, exNeed(g)), n = Object.entries(pack).filter(([k]) => k !== 'Ration').reduce((a, [, v]) => a + v, 0), bag = PLAYER.bag;
   const nights = DEEP_NIGHTS, need = team.length * nights, food = pack.Ration || 0, inBag = k => (bag[k] || 0) - (pack[k] || 0);
-  panel(`<div class="full lab-head"><b>The pack</b><button class="small" id="pk-back">Back</button></div>
+  // Mr. Pell at the League desk doesn't think a ranch this small should have permits, and comes round slowly (Gid, 29 Nov 2026)
+  const pell = typeof NPC !== 'undefined' && NPC.clerk && typeof townTier === 'function' ? npcBox('clerk', ["Another permit for Josie's ranch. These used to go to the Grand Ranch teams.", "You're back. Most small ranches stop asking for these after a few trips.", "You made grade S. I said a ranch your size wouldn't last a season. Here's your permit."][townTier()]) : '';
+  (pell ? npcPanel : panel)(`<div class="full lab-head"><b>The pack</b><button class="small" id="pk-back">Back</button></div>${pell}
     <div class="full lab-info">${team.length === 1 ? `${displayName(team[0])} goes alone and can carry ${slots} things.` : `${team.map(s => displayName(s)).join(', ')} can carry ${slots} things between them.`} ${n} packed. A night at camp needs ${team.length === 1 ? 'one ration' : `${team.length} rations, one each`}.</div>` +
     `<button class="rb full pk-row" data-k="Ration" ${inBag('Ration') <= 0 ? 'disabled' : ''}>Rations · ${food} packed<small>${food >= need ? `Enough for all ${nights} nights.` : `${need} for all ${nights} nights.`} ${inBag('Ration') > 0 ? `${inBag('Ration')} in the bag` : 'None in the bag. Nora sells them'}</small></button>` +
     DEEP_PACK.map(k => { const have = inBag(k);
       return `<button class="rb pk-row" data-k="${k}" ${have <= 0 || n >= slots ? 'disabled' : ''}>${k}${pack[k] ? ` · ${pack[k]} packed` : ''}<small>${itemDesc(k)} ${have > 0 ? `${have} in the bag` : 'None in the bag'}</small></button>`; }).join('') +
     (n || food ? `<button class="rb full" id="pk-clear">Take everything out</button>` : '') +
-    `<button class="big full" id="pk-go">Set off</button>`);
+    `<button class="big full" id="pk-go" ${PLAYER.bits < deepPermit(reg) ? 'disabled' : ''}>Set off · League permit ${deepPermit(reg).toLocaleString()} bits</button>`);
   el('pk-back').onclick = () => openDeepPick(reg);
   el('r-panel').querySelectorAll('.pk-row').forEach(b => b.onclick = () => { const k = b.dataset.k; pack[k] = (pack[k] || 0) + (k === 'Ration' ? Math.min(team.length, inBag(k)) : 1); openDeepPack(reg, team, pack); });
   if (el('pk-clear')) el('pk-clear').onclick = () => openDeepPack(reg, team, {});
-  el('pk-go').onclick = () => { for (const k in pack) { bag[k] -= pack[k]; if (bag[k] <= 0) delete bag[k]; } saveGame(); runDeep(reg, team, pack); };
+  el('pk-go').onclick = () => { const fee = deepPermit(reg); if (PLAYER.bits < fee) return; PLAYER.bits -= fee; for (const k in pack) { bag[k] -= pack[k]; if (bag[k] <= 0) delete bag[k]; } drawUI(); saveGame(); runDeep(reg, team, pack); };
 }
 
 /* ---------- after a trip that went wrong ---------- */
