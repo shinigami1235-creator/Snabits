@@ -797,7 +797,8 @@ class Arena{
      less if the target is on the move or phased out, less again when blinded, and more against a target that can't get away */
   hitChance(p,m){ const o=this.p[1-p.i]; if(m.sure||p.buff.foresight&&m.cast) return 1;
     const ke=p.f.ability==="Keen Eye", moving=o.walkT!=null&&this.t-o.walkT<0.3, stuck=!this.canAct(o)||o.hold>0, nd=!!m.noDodge||ke;   // Moko's Keen Eye: dodging, phasing and Blind don't work against it
-    const ed=edge(this.eff(p,"spr"),this.eff(o,"spd"),0.4,-0.25,0.12);
+    // in a duel stepping does the dodging, so Insight is measured against the target's average stat instead of its Speed
+    const ed=this.duel?edge(this.eff(p,"spr"),AR_STATS.reduce((a,k)=>a+this.eff(o,k),0)/AR_STATS.length,0.4,-0.25,0.12):edge(this.eff(p,"spr"),this.eff(o,"spd"),0.4,-0.25,0.12);
     return Math.max(0.05,Math.min(0.97,m.acc/100+p.focus/99*0.06+(ke?Math.max(0,ed):ed)-(moving&&!nd?0.08:0)-(o.buff.phase&&!nd?0.3:0)
       +(p.buff.unblink?0.1:0)+(m.dash&&p.f.ability==="Sky King"?0.1:0)-(this.has(p,"Blind")&&!ke?0.2:0)+(stuck?0.25:0)+(p.f.accMod||0))); }
   // Booly's Slippery: a tenth of the Strikes that would land on it slip past instead (worked out from the same roll, so the screen knows in time)
@@ -1009,7 +1010,8 @@ class Arena{
       if(p.f.ability==="Headlong"&&m.dash){ dmg*=1.2; if(h===0) this.ab(p,"Headlong",true); }   // Minotaur
       if(tg.f.ability==="Dragon Scale"&&(m.el==="Blaze"||m.el==="Frost")){ dmg*=0.8; if(h===0) this.ab(tg,"Dragon Scale",true); }   // Dragon
       if(bite) dmg*=0.6;
-      if(tg.duGuard){ dmg*=0.5; if(h===0) this.ev.push({t:"guarded",i:tg.i}); }   // a duel's Guard halves the damage that turn
+      if(tg.duGuard){ dmg*=1-Math.max(0.4,Math.min(0.6,0.5+edge(this.eff(tg,"grd"),this.eff(p,m.cast?"mnd":"pow"),0.25,-0.1,0.1)));   // Constitution makes Guard block 40% to 60%
+        if(h===0) this.ev.push({t:"guarded",i:tg.i}); }   // a duel's Guard halves the damage that turn
       if(p.f.ability==="Deep Song"&&m.el==="Tide"){ dmg*=1.2; if(h===0) this.ab(p,"Deep Song",true); }   // Dagon
       if(p.f.ability==="Long Sight"&&(m.range==="Far"||m.range==="Mid")){ dmg*=1.15; if(h===0) this.ab(p,"Long Sight",true); }   // Griffin
       if(tg.f.ability==="Moon Eater"&&m.el==="Light"){ dmg*=0.7; if(h===0) this.ab(tg,"Moon Eater",true); }   // Bakunawa
@@ -1031,6 +1033,7 @@ class Arena{
       if(tg.f.ability==="Bedrock"&&tg.hp>=tg.maxhp&&dmg>=tg.hp){ dmg=tg.hp-1; this.ab(tg,"Bedrock"); }   // Stone's Bedrock
       if(tg.buff.endure&&dmg>=tg.hp){ dmg=Math.max(0,tg.hp-1); delete tg.buff.endure; this.ev.push({t:"endure",i:tg.i}); }
       if(tg.f.ability==="Inner Doll"&&!tg.innerDoll&&dmg>=tg.hp&&tg.hp>1){ tg.innerDoll=1; dmg=tg.hp-1; this.ab(tg,"Inner Doll"); }   // Nesta
+      if(this.duel) dmg=Math.max(1,Math.min(dmg,Math.round(tg.maxhp*DU.CAP-total)));   // in a duel no single move takes more than 40% of the target's HP
       tg.hp=Math.max(0,tg.hp-dmg); hitBy.dealt+=dmg; total+=dmg; this.ev.push({t:"hit",i:hitBy.i,m,dmg,crit,h}); if(SKILLS[m.name]) (tg.f.hitBy=tg.f.hitBy||{})[m.name]=1;
       if(shatter){ this.ev.push({t:"cure",i:tg.i,name:"Freeze",why:"shatter"}); tg.st=null; tg.thawT=5; }
       if(tg.sleep>0){ tg.sleep=0; this.ev.push({t:"wake",i:tg.i}); }
@@ -1079,7 +1082,8 @@ class Arena{
     if(m.lower&&tg.hp>0&&R()*100<(m.lowerChance||100)) this.stage(tg,m.lower,-1,hitBy);
     if(m.selfLower) this.stage(p,m.selfLower,-1);
     if(m.wither){ const w=m.wither*(1+edge(this.eff(p,"mnd"),this.eff(o,"spr"),0.5,-0.3,0.5)); if(o.buff.unblink){} else if(o.buff.feedback) p.focus=Math.max(0,p.focus-w); else o.focus=Math.max(0,o.focus-w); }
-    if(m.push&&tg===o&&!o.buff.brace&&!o.buff.bunker){
+    if(this.duel&&m.push&&tg===o){ this.duPush(p,o,m); }   // a duel pushes in whole squares (duel.js)
+    else if(m.push&&tg===o&&!o.buff.brace&&!o.buff.bunker){
       const k=(1+edge(this.eff(p,m.cast?"mnd":"pow"),this.eff(o,"grd"),0.5,-0.4,0.4))*(p.f.ability==="Heavy Hands"&&!m.cast&&m.push>0?1.5:1)*(p.f.ability==="Gust"&&m.cast&&m.push>0?1.3:1), s=m.push*k*(this.has(o,"Root")?0.5:1)*(o.f.ability==="Steady"&&m.push>0?0.5:1)*(o.f.ability==="Deep Roots"&&m.push>0?0:1)*(p.f.ability==="Pull"&&!m.cast&&m.push>0?-1:1);   // Plod's Steady, Twiglet's Deep Roots, Magna's Pull turns a shove into a pull
       if(o.f.ability==="Steady"&&m.push>0) this.ab(o,"Steady",true);
       if(o.f.ability==="Mountain"&&m.push>0) this.ab(o,"Mountain",true);   // Gug

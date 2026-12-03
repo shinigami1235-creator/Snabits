@@ -3,6 +3,8 @@
 const RW=240, RH=180, GROUND=150, BOWLX=64, HELPX=52;
 const RANK_PTS={S:8,A:6,B:5,C:4,D:3,E:2};
 const rankOf=b=>b>=70?"S":b>=60?"A":b>=55?"B":b>=45?"C":b>=40?"D":"E";
+/* what each stat does in a turn-based duel (Gid, 4 Dec 2026), shown under each drill */
+const STAT_ROLE=["focus back each turn","Strike damage and pushes","HP, defence and Guard","Cast damage and statuses","hit rate and reading first strikes","going first, leaps and extra turns"];
 const DRILLS=["Laps","Boulder push","Brace","Puzzle box","Meditate","Dodgeball"];
 const HEAVY_DRILLS=["Marathon","Quarry","Fortress","Library","Shrine","Obstacle course"];
 const DRILL_MESS=["mud","dust","dust",null,null,"mud"];
@@ -359,7 +361,7 @@ function menu(which){
   s.lastMenu=which;
   if(which==="Train"){
     const heavy=hearts()>=2, noTrain=false, noHeavy=!heavy||s.fatigue>=90||s.fatigue+2*s.stress>=90;
-    panel(DRILLS.map((d,i)=>`<button class="rb" data-d="${i}" ${noTrain?"disabled":""}>${d}<small>${STATS[i]}<span class="dbg-only">, rank ${rankOf(FAMILY[s.m.family].base[i])}</span></small></button>`).join("")+
+    panel(DRILLS.map((d,i)=>`<button class="rb" data-d="${i}" ${noTrain?"disabled":""}>${d}<small>${STATS[i]}${typeof duelOn==="function"&&duelOn()?`: ${STAT_ROLE[i]}`:""}<span class="dbg-only">, rank ${rankOf(FAMILY[s.m.family].base[i])}</span></small></button>`).join("")+
       `<div style="flex-basis:100%;font-size:12px;opacity:.7">${s.injured?"It's hurt so drills give less until a rest week or medicine. ":s.sick?"It has a cold so drills give less until a rest week or medicine. ":""}${!heavy?"Heavy drills open at 2 hearts.":noHeavy?"It's too worn out for heavy drills.":"Heavy drills push one stat hard, raise a second and lower a third."}</div>`+
       HEAVY.map((h,k)=>`<button class="rb" data-d="${6+k}" ${noTrain||noHeavy?"disabled":""}>${h[0]}<small class="fx"><span>${STATS[h[1]]} ↑</span><span>${STATS[h[2]]} +</span><span>${STATS[h[3]]} −2</span></small></button>`).join(""));
     el("r-panel").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>runDrill(+b.dataset.d));

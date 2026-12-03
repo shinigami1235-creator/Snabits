@@ -198,7 +198,7 @@ function startNetDuel(){
 /* called each frame from the fight screen: the friend's pick for this turn, and the check after each turn */
 function netDuelTick(ar){
   const o=LN.dq&&LN.dq[ar.round];
-  if(o&&ar.needs(1)){ const pk=o.k==="act"?{k:"act",m:ar.p[1].f.moves.find(x=>x.name===o.m)}:{k:o.k}; delete LN.dq[ar.round]; if(!ar.choose(1,pk)) nl("friend pick refused "+JSON.stringify(o)); }
+  if(o&&ar.needs(1)){ const pk=o.k==="act"?{k:"act",m:ar.p[1].f.moves.find(x=>x.name===o.m),aim:o.aim}:o.k==="swap"?{k:"swap",j:o.j}:{k:o.k,n:o.n}; delete LN.dq[ar.round]; if(!ar.choose(1,pk)) nl("friend pick refused "+JSON.stringify(o)); }
   if(ar.round!==AT.netRound&&ar.phase==="pick"&&!ar.turn){ AT.netRound=ar.round; const h=netDuelState(ar); LN.dh[ar.round]=h; nSend({t:"dhash",r:ar.round,h:netHashOf(h)}); }
 }
 /* the state both phones should agree on, host first */

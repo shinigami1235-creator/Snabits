@@ -154,12 +154,16 @@ function atDuelControls(ar){
   const moves=ar.p[0].f.moves;
   const hits=m=>m.dmg&&!m.swap?0:1; for(const b of AR.BANDS){ AT.lists[b]=moves.filter(m=>duUse(m).includes(b)).sort((x,y)=>hits(x)-hits(y)); AT.idx[b]=0; }
   const no=id=>{ const k=document.getElementById(id); k.classList.remove("no"); void k.offsetWidth; k.classList.add("no"); };
-  const pick=(id,o)=>{ if(!ar.choose(0,o)) no(id); else if(AT.opts&&AT.opts.net&&typeof nSend==="function") nSend({t:"dpick",r:ar.round,o:{k:o.k,m:o.m&&o.m.name,j:o.j}}); };
+  const pick=(id,o)=>{ if(!ar.choose(0,o)) no(id); else if(AT.opts&&AT.opts.net&&typeof nSend==="function") nSend({t:"dpick",r:ar.round,o:{k:o.k,m:o.m&&o.m.name,j:o.j,n:o.n,aim:o.aim}}); };
   // steps are taps on the floor: in front of your Snabit steps forward, behind it steps back. The left button is Guard
   const gd=document.getElementById("at-l"); gd.className="btn"; gd.dataset.ic="Guard"; gd.innerHTML="<span>Guard</span>"; gd.style.fontSize="14px"; gd.setAttribute("aria-label","Guard"); gd.onclick=()=>pick("at-l",{k:"guard"});
   const rt=document.getElementById("at-r"); rt.style.visibility="hidden";
+  // taps on the floor: one square to step, two to leap, and a square behind the foe to push it that far with the selected move
   const cv=document.getElementById("at-cv"); cv.onpointerdown=e=>{ if(!AT||!AT.inv||!ar.needs(0)||ar.turn) return; const r=cv.getBoundingClientRect(), pt=AT.inv.transformPoint(new DOMPoint((e.clientX-r.left)*AT.dpr,(e.clientY-r.top)*AT.dpr));
-    const me=AT.side[0].dx, foe=AT.side[1].dx, dir=Math.sign(foe-me)||1, off=(pt.x-me)*dir; if(Math.abs(off)<DU_TW*0.5) return; pick("at-cv",{k:off>0?"fwd":"back"}); };
+    const t=Math.floor((pt.x-70)/DU_TW), me=ar.cell[0], foe=ar.cell[1], dir=Math.sign(foe-me)||1; if(t<0||t>=DU.CELLS||t===me) return;
+    const pm=atPushMove(ar);
+    if(Math.sign(t-foe)===dir&&pm){ pick("at-cv",{k:"act",m:pm,aim:Math.min(2,Math.abs(t-foe))}); return; }
+    if(t===foe) return; const n=Math.abs(t-me); if(n>2) return; pick("at-cv",{k:Math.sign(t-me)===dir?"fwd":"back",n}); };
   AT.foeBest={}; for(const b of AR.BANDS){ const c=ar.p[1].f.moves.filter(m=>duUse(m).includes(b)&&m.dmg).sort((x,y)=>y.dmg*(y.hits||1)*y.acc-x.dmg*(x.hits||1)*x.acc); AT.foeBest[b]=c[0]||null; }
   const w=document.getElementById("at-dodge"); w.className="btn"; w.innerHTML="Wait"; w.setAttribute("aria-label","Wait"); w.style.fontSize="14px"; w.onclick=()=>pick("at-dodge",{k:"wait"});
   const sh=document.getElementById("at-shove"); if(!(AT.opts&&AT.opts.mode==="auto")){ if(ar.teams){ sh.className="btn"; sh.dataset.ic="Team"; sh.innerHTML="<span>Team</span>"; sh.style.fontSize="14px"; sh.onclick=()=>atBench(false); } else sh.style.display="none"; }
@@ -189,20 +193,27 @@ function atSwapIn(e){
    the opponent's strongest move at this distance in faint red, arrows on the squares you can tap to step to, and the
    square a foe stepped away from when a move falls short */
 const DU_TW=125, duTileX=u=>70+(u+0.5)*DU_TW;
-const duPickName=c=>c.k==="act"?c.m.name:{fwd:"stepped in",back:"stepped back",wait:"waited",guard:"guarded",swap:"swapped",none:"couldn't move"}[c.k]||"";
+const duPickName=c=>c.k==="act"?c.m.name:c.n===2?(c.k==="fwd"?"leapt in":"leapt back"):{fwd:"stepped in",back:"stepped back",wait:"waited",guard:"guarded",swap:"swapped",none:"couldn't move"}[c.k]||"";
 function atTiles(c,FY,te){
   const ar=AT.ar, me=ar.cell[0], foe=ar.cell[1], dir=Math.sign(foe-me)||1, pick=ar.needs(0)&&!ar.turn&&!ar.over, b=ar.band(), sel=pick&&AT.lists[b]?AT.lists[b][AT.idx[b]]:null, fb=pick?AT.foeBest[b]:null;
+  const pm=pick?atPushMove(ar):null;
   const y0=FY-4, h=34, sk=12;
   for(let t=0;t<DU.CELLS;t++){ const x0=70+t*DU_TW+5, x1=x0+DU_TW-10; let fill="rgba(255,255,255,0.13)", line="rgba(255,255,255,0.45)";
     if(sel&&sel.dmg&&Math.sign(t-me)===dir&&ar.lands(sel,Math.abs(t-me))){ fill="rgba(255,214,60,0.34)"; line="rgba(255,214,60,0.9)"; }
     else if(fb&&Math.sign(t-foe)===-dir&&ar.lands(fb,Math.abs(t-foe))){ fill="rgba(255,80,80,0.2)"; line="rgba(255,110,110,0.55)"; }
     c.fillStyle=fill; c.strokeStyle=line; c.lineWidth=2; c.beginPath(); c.moveTo(x0+sk,y0); c.lineTo(x1+sk,y0); c.lineTo(x1-sk,y0+h); c.lineTo(x0-sk,y0+h); c.closePath(); c.fill(); c.stroke();
+    // leap squares and push squares carry their chance
+    const lab=(txt)=>{ c.fillStyle="#fff"; c.font="bold 13px system-ui"; c.textAlign="center"; c.fillText(txt,(x0+x1)/2,y0+h+15); };
+    if(pick&&(t===me+2*dir&&Math.abs(foe-me)>2||t===me-2*dir)) lab(`Leap ${Math.round(ar.leapChance(0)*100)}%`);
+    if(pick&&pm&&Math.sign(t-foe)===dir&&Math.abs(t-foe)<=2){ const n=Math.abs(t-foe); c.fillStyle="rgba(255,170,60,0.28)"; c.fill(); lab(`Push ${n}: ${Math.round(ar.pushChance(ar.p[0],ar.p[1],pm,n)*100)}%`); }
     // the squares you can tap to step to
     if(pick&&(t===me+dir&&t!==foe||t===me-dir)){ const cx=(x0+x1)/2, cy=y0+h/2, a=t===me+dir?dir:-dir, k=0.6+0.4*Math.sin(te/260);
       c.fillStyle=`rgba(255,255,255,${0.55*k+0.25})`; c.beginPath(); c.moveTo(cx+a*10,cy); c.lineTo(cx-a*6,cy-8); c.lineTo(cx-a*6,cy+8); c.closePath(); c.fill(); } }
   const g=AT.ghost; if(g&&te-g.t0<1400){ const k=1-(te-g.t0)/1400, x=duTileX(g.cell); c.save(); c.globalAlpha=k; c.setLineDash([6,5]); c.strokeStyle="#fff"; c.lineWidth=2.5; c.strokeRect(x-DU_TW/2+8,y0-120,DU_TW-16,120+h);
     c.setLineDash([]); c.fillStyle="#fff"; c.font="bold 17px system-ui"; c.textAlign="center"; c.fillText("Out of reach",x,y0-14); c.restore(); }
 }
+/* the selected move when it can push and can be used here */
+function atPushMove(ar){ const b=ar.band(), m=AT.lists[b]&&AT.lists[b][AT.idx[b]]; return m&&m.push>0&&ar.can(ar.p[0],{k:"act",m})?m:null; }
 function duelOn(){ return typeof PLAYER==="undefined"||!PLAYER||PLAYER.turnFights!==false; }
 function atSize(){ const cv=document.getElementById("at-cv"), scr=cv.parentElement, W=scr.clientWidth||390;
   const pad=parseFloat(getComputedStyle(scr).paddingTop)||0, H=Math.round(Math.max(200,Math.min(1600,scr.clientHeight-pad-6))), dpr=Math.min(2,devicePixelRatio||1);
@@ -294,6 +305,9 @@ const AT_CHARGE={light:170,heavy:430,special:760,sig:1250};
 /* what the engine reports becomes the game's own battle animation */
 function atEvent(e,now){
   if(e.t==="swapin"){ atSwapIn(e); return; }
+  if(e.t==="braced"||e.t==="steady"){ AT.fx.push({i:e.i,t0:now,txt:e.t==="braced"?"Braced":"Held on",col:"#c9cbd6"}); return; }
+  if(e.t==="leap"&&!e.ok){ AT.fx.push({i:e.i,t0:now,txt:"Short leap",col:"#c9cbd6"}); return; }
+  if(e.t==="miss"&&e.why==="pushed"){ AT.fx.push({i:e.i,t0:now,txt:"Pushed out of reach"}); return; }
   const S=AT.side[e.i], m=e.m, te=AT.te, sp=S.spec;
   if(typeof atFx==="function") atFx(e,now);
   if(e.t==="start"){
@@ -725,9 +739,9 @@ function atDraw(now,dte){
     const rel=[0,1].find(i=>{ const A=AT.side[i].anim; return A&&A.mega&&te>=A.t0&&(te-A.t0)*A.rate<ANIM[A.kind].C+700; });
     if(rel!=null&&!cine){ mid=AT.side[rel].dx*0.25+AT.side[1-rel].dx*0.75; z*=0.92; }
     // outside a special's close-up, both Snabits always stay in the shot however the camera leans
-    if(!cine||ck>=0.86){ const need=Math.max(Math.abs(a-mid),Math.abs(b-mid))+60*scale; z=Math.min(z,W/(2*need)); }
+    if(!cine||ck>=0.86){ const need=Math.max(Math.abs(a-mid),Math.abs(b-mid))+60*scale+(ar.duel&&ar.needs(0)&&!ar.turn&&atPushMove(ar)?DU_TW*1.6:0); z=Math.min(z,W/(2*need)); }
     AT.zoom=AT.zoom==null?z:AT.zoom+(z-AT.zoom)*(1-Math.exp(-dte/(fast?90:260)));
-    if(!cine||ck>=0.86){ const need=Math.max(Math.abs(a-mid),Math.abs(b-mid))+60*scale; AT.zoom=Math.max(AT.zMin||0,Math.min(AT.zoom,W/(2*need))); }   // a knockback pulls the camera out at once, so nobody is thrown off the screen
+    if(!cine||ck>=0.86){ const need=Math.max(Math.abs(a-mid),Math.abs(b-mid))+60*scale+(ar.duel&&ar.needs(0)&&!ar.turn&&atPushMove(ar)?DU_TW*1.6:0); AT.zoom=Math.max(AT.zMin||0,Math.min(AT.zoom,W/(2*need))); }   // a knockback pulls the camera out at once, so nobody is thrown off the screen
     const v=W/AT.zoom, want=Math.max(0,Math.min(WW-v,mid-v/2)); AT.cam=AT.cam==null?want:AT.cam+(want-AT.cam)*(1-Math.exp(-dte/(fast?70:140))); AT.cam=Math.max(0,Math.min(WW-v,AT.cam)); }
   const pk=AT.punch?Math.max(0,1-(te-AT.punch.t0)/260):0, z=AT.zoom*(1+(AT.punch?AT.punch.amt:0)*Math.sin(Math.min(1,pk)*Math.PI*0.5)*pk), zc=W/2;
   const tilt=cine?0.06*Math.sin(Math.min(1,ck/0.2)*Math.PI/2)*(ck<0.86?1:Math.max(0,1-(ck-0.86)/0.14)):0;
@@ -891,7 +905,8 @@ function atHud(){
   if(ar.duel&&AT.opts&&AT.opts.net&&typeof netDuelTick==="function") netDuelTick(ar);
   document.getElementById("at-clock").textContent=ar.duel?(AT.opts&&AT.opts.net&&ar.pick[0]&&ar.needs(1)?"Waiting":`Turn ${ar.round}`):Math.max(0,Math.ceil(AR.TIME-ar.t));
   if(ar.duel){ for(const i of [0,1]){ const g=document.getElementById("at-g"+i); if(g) g.style.width=Math.min(100,ar.gauge[i])+"%"; const n=document.getElementById("at-gn"+i); if(n) n.textContent=`${i?"Foe":"You"} ${ar.solo===i?"now":ar.extraIn(i)}`; }
-    const lp=document.getElementById("at-last"); if(lp) lp.textContent=ar.lastPick&&ar.lastPick[1]?`Foe last: ${duPickName(ar.lastPick[1])}`:"";
+    const lp=document.getElementById("at-last"), f0=Math.round(ar.firstChance(0)*100), f1=Math.round(ar.firstChance(1)*100);
+    if(lp) lp.textContent=[f0?`Your first strike ${f0}%`:f1?`Foe first strike ${f1}%`:"",ar.lastPick&&ar.lastPick[1]?`Foe last: ${duPickName(ar.lastPick[1])}`:""].filter(Boolean).join(" · ");
     const c=document.querySelector("#atest .ctl3"); if(c) c.classList.toggle("dubusy",!ar.needs(0)||!!ar.turn||!!(ar.need&&ar.need.length));
     const bn=document.getElementById("at-bench");
     if(bn&&bn.dataset.forced&&!(ar.need&&ar.need.includes(0))) bn.remove();   // auto already sent someone in
